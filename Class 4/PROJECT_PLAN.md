@@ -1,0 +1,175 @@
+# Project Plan: Kanban Project MVP
+
+## 1. Executive Summary & Objectives
+
+This document defines the architecture, scope, implementation phases, success criteria, risk management, and deployment strategy for the **Kanban Project MVP**, built in strict alignment with `agents.md` and modern web engineering standards.
+
+### Core Objectives
+- Deliver a clean, responsive, accessible, production-ready Kanban web application inside `frontend/` using the latest Next.js (App Router), React, and TypeScript.
+- Provide an intuitive, Google Material Design-inspired interface with vibrant three-color contrast (`Cobalt Blue`, `Vibrant Teal`, `Warm Coral`) and full **Day** and **Night** modes.
+- Keep the codebase simple, modular, configuration-driven, and free of over-engineering, unrequested features, persistence, authentication, or emojis.
+- Validate correctness through rigorous Vitest unit tests and comprehensive Playwright end-to-end integration tests, leaving the production/dev server running and verified.
+
+---
+
+## 2. Scope Definition
+
+### In-Scope (MVP)
+- Single Kanban board loaded with realistic dummy data on initial render.
+- **Five fixed columns** (configuration-driven defaults) that can be renamed inline.
+- Cards containing **title**, **details**, and **responsible person** (assignee) only.
+- Smooth pointer and keyboard **drag-and-drop** (plus accessible single-pointer column move control) to move cards within and across columns.
+- **Add card** modal workflow using native `<dialog>` semantics and accessible form validation.
+- **Delete card** action on each card.
+- **Day and Night** theme support respecting OS color scheme by default with an instant header toggle.
+- Unit tests (Vitest) and E2E integration tests (Playwright).
+
+### Out-of-Scope (Explicitly Excluded)
+- Data persistence (no database, backend API, or `localStorage` board storage).
+- User login, authentication, or multi-board management.
+- Archive, search, filtering, priority tags, due dates, comments, or attachments.
+
+---
+
+## 3. Architecture Decisions
+
+| Decision Area | Choice | Rationale |
+| :--- | :--- | :--- |
+| Framework | Next.js 16 (App Router) + React 19 + TypeScript | Latest idiomatic React/Next.js stack with strict type safety and fast dev/build pipeline. |
+| Styling & Theme | Tailwind CSS v4 + CSS custom properties with `color-scheme` and `light-dark()` (plus `prefers-color-scheme` fallback) | Clean Material 3 tonal tokens, automatic native UI theming, zero runtime CSS-in-JS overhead. |
+| Drag and Drop | `@dnd-kit/core` + `@dnd-kit/sortable` | Lightweight, React 19 compatible, supports pointer + keyboard sensors and `DragOverlay`. |
+| Icons | `lucide-react` | Crisp, consistent stroke icons with zero emoji usage. |
+| State Management | Pure `useReducer` (`boardReducer.ts`) | Simple, predictable, framework-independent state transitions; trivial to unit test without mocking. |
+| Modals | Native `<dialog>` via `showModal()` | Built-in top-layer stacking, focus containment, backdrop, and `Esc` dismissal per Modern Web Guidance. |
+| Configuration | `src/config/board.config.ts` & `src/config/theme.config.ts` | Centralizes fixed column definitions, team assignees, color tokens, and initial dummy data. |
+| Testing | Vitest (unit) + Playwright (E2E) | Fast isolated logic verification paired with real Chromium browser integration testing. |
+
+---
+
+## 4. Target Project Structure
+
+```text
+Class 4/
+├── agents.md
+├── PROJECT_PLAN.md
+├── README.md
+└── frontend/
+    ├── package.json
+    ├── next.config.ts
+    ├── tsconfig.json
+    ├── vitest.config.ts
+    ├── playwright.config.ts
+    ├── README.md
+    ├── src/
+    │   ├── app/
+    │   │   ├── globals.css
+    │   │   ├── layout.tsx
+    │   │   └── page.tsx
+    │   ├── config/
+    │   │   ├── board.config.ts
+    │   │   └── theme.config.ts
+    │   ├── types/
+    │   │   └── kanban.ts
+    │   ├── state/
+    │   │   └── boardReducer.ts
+    │   ├── lib/
+    │   │   ├── initials.ts
+    │   │   └── theme.ts
+    │   └── components/
+    │       ├── HeaderBar.tsx
+    │       ├── KanbanBoard.tsx
+    │       ├── KanbanColumn.tsx
+    │       ├── KanbanCard.tsx
+    │       └── AddCardDialog.tsx
+    └── tests/
+        ├── unit/
+        │   ├── boardReducer.test.ts
+        │   └── initials.test.ts
+        └── e2e/
+            └── kanban.spec.ts
+```
+
+---
+
+## 5. Implementation Phases, Deliverables & Success Criteria
+
+### Phase 1: Project Planning & Architecture Design
+- **Deliverables**: `PROJECT_PLAN.md` defining scope, architecture, file layout, phases, risks, and deployment strategy.
+- **Success Criteria**:
+  - [x] `PROJECT_PLAN.md` created at workspace root with clear deliverables and checkable criteria.
+  - [x] Zero emojis in documentation and alignment with every constraint in `agents.md`.
+
+### Phase 2: Scaffolding & Tooling Setup
+- **Deliverables**: Next.js TypeScript app inside `frontend/` with `@dnd-kit/core`, `@dnd-kit/sortable`, `lucide-react`, `vitest`, and `@playwright/test` configured.
+- **Success Criteria**:
+  - [x] `frontend/` builds cleanly with TypeScript strict mode (`npm run build` / `tsc --noEmit`).
+  - [x] Vitest and Playwright configurations execute without setup errors.
+  - [x] Configuration files (`board.config.ts`, `theme.config.ts`) and TypeScript types (`kanban.ts`) created.
+
+### Phase 3: Core Logic & Rigorous Unit Testing
+- **Deliverables**: `boardReducer.ts`, `initials.ts`, `theme.ts`, and unit test suites under `tests/unit/`.
+- **Success Criteria**:
+  - [x] Reducer supports `ADD_CARD`, `DELETE_CARD`, `MOVE_CARD`, and `RENAME_COLUMN` cleanly without mutation.
+  - [x] Column count remains strictly fixed at 5; empty/whitespace column renames are rejected safely.
+  - [x] All unit tests pass 100% (`npm run test:unit`).
+
+### Phase 4: Material Design UI, Accessibility & Day/Night Mode
+- **Deliverables**: `HeaderBar`, `KanbanBoard`, `KanbanColumn`, `KanbanCard`, `AddCardDialog`, and `globals.css`.
+- **Success Criteria**:
+  - [x] Opens immediately with realistic dummy data across 5 columns.
+  - [x] Vibrant 3-color contrast palette applied in both Day (light) and Night (dark) modes using `color-scheme` and `light-dark()`.
+  - [x] Inline column renaming supports keyboard (`Enter`/`Escape`) with IME-safe submission.
+  - [x] Native `<dialog>` modal opens for adding a card with title, details, and responsible person.
+  - [x] Cards can be dragged and dropped across columns (pointer + keyboard) and moved via accessible control, and deleted cleanly.
+  - [x] Responsive layout works across desktop and mobile viewports with WCAG AA contrast and visible `:focus-visible` outlines.
+
+### Phase 5: Extensive Playwright Integration Testing & Defect Resolution
+- **Deliverables**: `tests/e2e/kanban.spec.ts` covering all user journeys and accessibility checks.
+- **Success Criteria**:
+  - [x] Verifies initial load with 5 columns and dummy cards.
+  - [x] Verifies inline column renaming (including empty-value guard and keyboard cancel).
+  - [x] Verifies adding a new card with title, details, and responsible person via modal dialog.
+  - [x] Verifies deleting a card and updating column counts.
+  - [x] Verifies drag-and-drop movement of cards between columns and within columns.
+  - [x] Verifies Day/Night theme switching updates rendered scheme and computed styles.
+  - [x] Verifies zero console errors, zero uncaught page errors, and responsive viewport behavior.
+  - [x] All Playwright tests pass cleanly.
+
+### Phase 6: Documentation, Final Build & Live Server Verification
+- **Deliverables**: Concise `README.md` (root) and `frontend/README.md`, verified production build, and live running server.
+- **Success Criteria**:
+  - [x] Root `README.md` and `frontend/README.md` document setup, scripts, architecture, and guidelines concisely (no emojis).
+  - [x] All unit tests, Playwright E2E tests, lint, and production build pass after final edits.
+  - [x] `PROJECT_PLAN.md` checkboxes updated to reflect completed phases.
+  - [x] Next.js server is running and verified reachable.
+
+---
+
+## 6. Timeline & Milestones
+
+| Milestone | Phase | Target Focus |
+| :--- | :--- | :--- |
+| M1 | Phase 1 | Architecture & `PROJECT_PLAN.md` approved |
+| M2 | Phase 2-3 | `frontend/` scaffolded, config/state implemented, unit tests passing |
+| M3 | Phase 4 | Material Design UI, Day/Night theme, and DnD complete |
+| M4 | Phase 5-6 | Playwright E2E green, docs complete, live server running |
+
+---
+
+## 7. Risks & Mitigations
+
+| Risk | Impact | Mitigation |
+| :--- | :--- | :--- |
+| Drag-and-drop flakiness in automated tests or React 19 hydration mismatches | Medium | Use `@dnd-kit` with pointer activation distance constraint, deterministic IDs in dummy data, and explicit `DragOverlay`; test both pointer drag and accessible move path in Playwright. |
+| Contrast loss in Day or Night mode | High | Use Material 3 tonal surface pairs validated for WCAG AA (>= 4.5:1 text, >= 3:1 UI borders/icons) and `forced-colors` fallbacks. |
+| Scope creep beyond MVP | Medium | Enforce strict adherence to `agents.md`: no persistence, no login, no search/archive, no extra card fields. |
+| PowerShell script policy blocking `npm` | Low | Invoke `npm.cmd` and `npx.cmd` in Windows automation commands; document standard `npm` commands cleanly for users. |
+
+---
+
+## 8. Deployment Strategy
+
+- **Build Artifact**: Static/Node Next.js production bundle built via `npm run build` inside `frontend/`.
+- **Runtime**: Stateless client-rendered board initialized from `board.config.ts` (zero external DB, zero environment secrets required).
+- **Hosting Options**: Ready for immediate deployment on Vercel, Node.js container (`npm run start`), or any Next.js-compatible enterprise platform.
+- **Verification Gate**: CI/CD pipeline runs `npm run lint`, `npm run test:unit`, `npm run build`, and `npm run test:e2e` before release.
