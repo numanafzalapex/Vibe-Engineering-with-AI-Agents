@@ -143,6 +143,16 @@ Class 4/
   - [x] `PROJECT_PLAN.md` checkboxes updated to reflect completed phases.
   - [x] Next.js server is running and verified reachable.
 
+### Phase 7: UX Enhancements & Analytics Dashboard Expansion
+- **Deliverables**: `DashboardView.tsx`, `BoardToolbar.tsx`, `CardDialog.tsx` (create + edit), `UndoSnackbar.tsx`, `analytics.ts`, and expanded unit + E2E tests.
+- **Success Criteria**:
+  - [x] Accessible `Board` / `Dashboard` tab switcher with arrow-key navigation and non-color selection indicator.
+  - [x] Live Analytics Dashboard displaying KPI cards, `<progress>` stage breakdown, and contributor workload table with board cross-filtering.
+  - [x] Search bar (`/` shortcut) and contributor filter chips with live filtered counts.
+  - [x] Card editing inside native `<dialog>` and timed Undo snackbar for deleted cards.
+  - [x] Header Quick Add and Reset Board controls.
+  - [x] All unit tests, typecheck, lint, production build, and Playwright E2E tests pass after Phase 7 changes.
+
 ---
 
 ## 6. Timeline & Milestones

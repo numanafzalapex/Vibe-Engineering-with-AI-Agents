@@ -1,11 +1,11 @@
-# Kanban Project MVP
+# Kanban Project
 
-A Material-inspired, five-column Kanban project-management web application built with Next.js, React, TypeScript, and `@dnd-kit`.
+A Material-inspired, five-column Kanban project-management web application with a live Analytics Dashboard, search and contributor filtering, inline card editing, and undo-delete notifications.
 
 ## Repository Structure
 
 ```text
-Class 4/
+Class-4/
 ├── agents.md          Primary business, UI, and engineering specification
 ├── PROJECT_PLAN.md    Phased plan, architecture decisions, and success criteria
 ├── README.md          Workspace overview and quickstart
@@ -34,9 +34,9 @@ Run inside `frontend/`:
 
 ## Engineering Guidelines
 
-- Keep state ephemeral (no persistence or login).
+- Keep board state ephemeral (no persistence or login).
 - Keep the board fixed at five renamable columns.
-- Cards contain only title, details, and responsible person.
+- Cards contain title, details, and responsible person.
 - Follow configuration-driven defaults in `frontend/src/config/`.
 - Maintain WCAG AA contrast across Day and Night modes.
 - Do not add emojis anywhere in code, UI, or documentation.
