@@ -178,6 +178,15 @@ Class 4/
   - [x] Columns scroll horizontally with snap on mobile without page overflow.
   - [x] All unit tests, typecheck, lint, production build, and Playwright E2E tests pass after Phase 9 changes.
 
+### Phase 10: Standard Stage and Status Colors
+- **Deliverables**: Status palette tokens in `globals.css`, `theme.config.ts` tone styles, stage-driven badges in `KanbanCard.tsx` and `KanbanColumn.tsx`, `DashboardView.tsx` redesign, `stageMix` in `analytics.ts`.
+- **Success Criteria**:
+  - [x] Stages use standard colors: Backlog slate, Ready blue, In Progress amber, In Review violet, Done green.
+  - [x] Person badges and the move control on each card follow the card's current stage color.
+  - [x] Theme chrome stays blue, white, and black.
+  - [x] Dashboard KPI tiles, insights, stage breakdown, and per-person stage mix use status colors with readable contrast in both modes.
+  - [x] All unit tests, typecheck, lint, production build, and Playwright E2E tests pass after Phase 10 changes.
+
 ---
 
 ## 6. Timeline & Milestones

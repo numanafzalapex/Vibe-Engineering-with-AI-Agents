@@ -2,9 +2,9 @@
 
 import { Plus } from "lucide-react";
 import { KanbanCard } from "@/components/KanbanCard";
-import { TONE_STYLES } from "@/config/theme.config";
+import { PERSON_AVATAR_CLASS, TONE_STYLES } from "@/config/theme.config";
 import { groupCardsByAssignee } from "@/lib/analytics";
-import { getAssigneeTone, getInitials } from "@/lib/initials";
+import { getInitials } from "@/lib/initials";
 import type {
   BoardDensity,
   BoardState,
@@ -51,8 +51,6 @@ export function SwimlaneBoard({
   return (
     <div data-testid="swimlane-board" className="space-y-4">
       {rows.map((row) => {
-        const tone = getAssigneeTone(row.assignee);
-        const avatarStyle = TONE_STYLES[tone].avatarClass;
         const spotlightState = !spotlightAssignee
           ? "none"
           : row.assignee === spotlightAssignee
@@ -74,7 +72,7 @@ export function SwimlaneBoard({
               <div className="flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${avatarStyle}`}
+                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${PERSON_AVATAR_CLASS}`}
                 >
                   {getInitials(row.assignee)}
                 </span>
@@ -107,7 +105,7 @@ export function SwimlaneBoard({
                       <div className="flex min-w-0 items-center gap-1.5">
                         <span
                           aria-hidden="true"
-                          className={`h-2 w-2 shrink-0 rounded-full ${colTone.accentBarClass}`}
+                          className={`h-2 w-2 shrink-0 rounded-full ${colTone.barClass}`}
                         />
                         <span className="truncate text-xs font-bold text-[var(--text-secondary)]">
                           {column.title}

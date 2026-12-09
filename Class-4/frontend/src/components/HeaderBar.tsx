@@ -155,13 +155,13 @@ export function HeaderBar({
             className="hidden items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] sm:inline-flex"
             aria-label={`${totalCards} active tasks, ${completionRate}% complete`}
           >
-            <span className="h-2 w-2 rounded-full bg-[var(--ink)]" aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full bg-[var(--green)]" aria-hidden="true" />
             <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
               {totalCards}
             </span>
             <span>{totalCards === 1 ? "task" : "tasks"}</span>
             <span aria-hidden="true" className="text-[var(--border-strong)]">|</span>
-            <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
+            <span className="font-mono font-semibold text-[var(--green-ink)] tabular-nums">
               {completionRate}%
             </span>
           </div>

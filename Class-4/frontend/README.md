@@ -17,7 +17,9 @@ Next.js 16 (App Router) implementation of the Kanban Project workspace and Analy
 - Columns or per-person Swimlanes layout, Comfortable or Compact density, and inline quick add.
 - Standup mode: steps through each person with a timer and highlights their cards.
 - Keyboard shortcuts guide (`?`) and a confirmation step before resetting the board.
-- Glassmorphism UI in blue, white, and black: frosted surfaces over a blue glow, five stage shades with icons, and Day, Night, or System themes.
+- Glassmorphism theme in blue, white, and black (frosted surfaces over a blue glow) with Day, Night, or System modes.
+- Standard stage colors (slate, blue, amber, violet, green) with icons; person badges take the color of their card's stage.
+- Dashboard in status colors: KPI tiles, stage breakdown, and a per-person stage mix bar.
 - Accessibility: skip link, labelled column regions, reduced-motion support, larger touch targets, and horizontally scrolling columns on mobile.
 
 ## Folder Structure

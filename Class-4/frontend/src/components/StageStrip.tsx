@@ -1,6 +1,6 @@
 "use client";
 
-import { TONE_STYLES } from "@/config/theme.config";
+import { TONE_ICONS, TONE_STYLES } from "@/config/theme.config";
 import type { KanbanColumn } from "@/types/kanban";
 
 interface StageStripProps {
@@ -33,7 +33,7 @@ export function StageStrip({ columns, totalCards }: StageStripProps) {
           const count = column.cardIds.length;
           const share = totalCards ? Math.round((count / totalCards) * 100) : 0;
           const tone = TONE_STYLES[column.tone];
-          const Icon = tone.icon;
+          const Icon = TONE_ICONS[column.tone];
           return (
             <li
               key={column.id}
@@ -48,7 +48,7 @@ export function StageStrip({ columns, totalCards }: StageStripProps) {
                 className="group flex w-full flex-col gap-1.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[var(--bg-pill)]"
               >
                 <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <Icon className={`h-3.5 w-3.5 shrink-0 ${tone.textClass}`} aria-hidden="true" />
                   <span className="hidden truncate sm:inline">{column.title}</span>
                   <span className="ml-auto font-mono tabular-nums text-[var(--text-primary)]">
                     {count}
@@ -56,7 +56,7 @@ export function StageStrip({ columns, totalCards }: StageStripProps) {
                 </span>
                 <span
                   aria-hidden="true"
-                  className={`h-1.5 w-full rounded-full ${tone.accentBarClass} ${count ? "" : "opacity-25"}`}
+                  className={`h-1.5 w-full rounded-full ${tone.barClass} ${count ? "" : "opacity-25"}`}
                 />
               </button>
             </li>

@@ -4,7 +4,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Pencil, Trash2 } from "lucide-react";
 import { TONE_STYLES } from "@/config/theme.config";
-import { getAssigneeTone, getInitials } from "@/lib/initials";
+import { getInitials } from "@/lib/initials";
 import type {
   BoardDensity,
   KanbanCard as KanbanCardType,
@@ -52,8 +52,8 @@ export function KanbanCard({
     disabled: isOverlay || disableDrag,
   });
 
-  const stageTone = columns.find((col) => col.id === columnId)?.tone ?? "blue";
-  const avatarStyle = TONE_STYLES[getAssigneeTone(card.assignee)].avatarClass;
+  // Person badge and stage marks follow the card's current stage color.
+  const stageStyle = TONE_STYLES[columns.find((col) => col.id === columnId)?.tone ?? "blue"];
   const isCompact = density === "compact";
   const gripId = `grip-${card.id}`;
 
@@ -124,7 +124,7 @@ export function KanbanCard({
     >
       <span
         aria-hidden="true"
-        className={`absolute inset-y-0 left-0 w-1 ${TONE_STYLES[stageTone].accentBarClass}`}
+        className={`absolute inset-y-0 left-0 w-1 ${stageStyle.barClass}`}
       />
 
       <div className="flex items-start justify-between gap-2">
@@ -192,7 +192,7 @@ export function KanbanCard({
         <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
-            className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold tracking-tight ${avatarStyle} ${
+            className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold tracking-tight ${stageStyle.avatarClass} ${
               isCompact ? "h-5 w-5 text-[10px]" : "h-6 w-6 text-[11px]"
             }`}
           >
@@ -207,7 +207,7 @@ export function KanbanCard({
           aria-label={`Move ${card.title} to column`}
           value={columnId}
           onChange={(e) => onMoveToColumn(card.id, e.target.value)}
-          className="min-h-[28px] max-w-[116px] truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] pointer-coarse:min-h-10"
+          className={`min-h-[28px] max-w-[116px] truncate rounded-full border border-transparent px-2.5 py-1 text-[11px] font-semibold transition-colors hover:border-[var(--border-strong)] pointer-coarse:min-h-10 ${stageStyle.softClass}`}
         >
           {columns.map((col) => (
             <option key={col.id} value={col.id}>

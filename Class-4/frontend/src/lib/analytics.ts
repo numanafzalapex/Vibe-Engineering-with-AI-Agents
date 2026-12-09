@@ -15,6 +15,8 @@ export interface AssigneeWorkload {
   doneCount: number;
   activeCount: number;
   sharePercent: number;
+  /** Card count per stage, in column order. */
+  stageMix: Array<{ id: string; title: string; tone: ColumnTone; count: number }>;
 }
 
 export interface BoardMetrics {
@@ -120,8 +122,9 @@ export function computeBoardMetrics(state: BoardState): BoardMetrics {
   const doneColumn = state.columns[state.columns.length - 1];
   const inProgressColumn = state.columns[2] ?? state.columns[0];
 
-  const doneIds = new Set(doneColumn ? doneColumn.cardIds : []);
-  const doneCount = doneIds.size;
+  const doneCount = doneColumn
+    ? doneColumn.cardIds.filter((id) => Boolean(state.cards[id])).length
+    : 0;
   const completionRate =
     totalCards > 0 ? Math.round((doneCount / totalCards) * 100) : 0;
 
@@ -138,30 +141,34 @@ export function computeBoardMetrics(state: BoardState): BoardMetrics {
     };
   });
 
-  const workloadMap = new Map<string, { total: number; doneCount: number }>();
+  const doneId = doneColumn?.id;
+  const assigneesInOrder = new Set<string>();
   for (const col of state.columns) {
-    const isDoneCol = doneColumn && col.id === doneColumn.id;
     for (const cardId of col.cardIds) {
       const card = state.cards[cardId];
-      if (!card) continue;
-      const entry = workloadMap.get(card.assignee) ?? { total: 0, doneCount: 0 };
-      entry.total += 1;
-      if (isDoneCol) entry.doneCount += 1;
-      workloadMap.set(card.assignee, entry);
+      if (card) assigneesInOrder.add(card.assignee);
     }
   }
 
-  const workloadByAssignee: AssigneeWorkload[] = Array.from(
-    workloadMap.entries()
-  )
-    .map(([assignee, counts]) => ({
-      assignee,
-      total: counts.total,
-      doneCount: counts.doneCount,
-      activeCount: counts.total - counts.doneCount,
-      sharePercent:
-        totalCards > 0 ? Math.round((counts.total / totalCards) * 100) : 0,
-    }))
+  const workloadByAssignee: AssigneeWorkload[] = Array.from(assigneesInOrder)
+    .map((assignee) => {
+      const stageMix = state.columns.map((col) => ({
+        id: col.id,
+        title: col.title,
+        tone: col.tone,
+        count: col.cardIds.filter((id) => state.cards[id]?.assignee === assignee).length,
+      }));
+      const total = stageMix.reduce((sum, stage) => sum + stage.count, 0);
+      const doneCount = stageMix.find((stage) => stage.id === doneId)?.count ?? 0;
+      return {
+        assignee,
+        total,
+        doneCount,
+        activeCount: total - doneCount,
+        sharePercent: totalCards > 0 ? Math.round((total / totalCards) * 100) : 0,
+        stageMix,
+      };
+    })
     .sort((a, b) => b.total - a.total || a.assignee.localeCompare(b.assignee));
 
   const contributorCount = workloadByAssignee.length;
