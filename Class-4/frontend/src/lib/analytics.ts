@@ -1,5 +1,12 @@
 import { BOARD_CONFIG } from "@/config/board.config";
-import type { BoardState, ColumnTone, KanbanCard, KanbanColumn } from "@/types/kanban";
+import { getDueInfo, type DueInfo } from "@/lib/dates";
+import type {
+  BoardState,
+  ColumnTone,
+  FocusFilter,
+  KanbanCard,
+  KanbanColumn,
+} from "@/types/kanban";
 
 export interface StageMetric {
   id: string;
@@ -46,21 +53,70 @@ export interface FlowInsight {
   title: string;
   detail: string;
   actionLabel: string;
-  actionType: "open_board" | "filter_assignee";
+  actionType: "open_board" | "filter_assignee" | "filter_focus";
   assignee?: string;
+  focus?: FocusFilter;
 }
 
-/** Check whether a card matches the active search query and assignee filter. */
+export interface CardFilter {
+  query: string;
+  assignee: string;
+  focus: FocusFilter;
+  today: string;
+}
+
+export interface CardEntry {
+  card: KanbanCard;
+  column: KanbanColumn;
+  isDone: boolean;
+}
+
+export interface DeadlineEntry extends CardEntry {
+  due: DueInfo;
+}
+
+export interface DeadlineMetrics {
+  overdue: number;
+  dueToday: number;
+  /** Open cards due within the next few days, excluding today. */
+  dueSoon: number;
+  noDate: number;
+  highPriority: number;
+  /** Open cards with a due date, soonest first (overdue at the top). */
+  upcoming: DeadlineEntry[];
+}
+
+const UPCOMING_LIMIT = 6;
+
+/** Every card in column order with its column; the last column counts as done. */
+export function listCards(state: BoardState): CardEntry[] {
+  const doneId = state.columns.at(-1)?.id;
+  return state.columns.flatMap((column) =>
+    column.cardIds
+      .map((id) => state.cards[id])
+      .filter(Boolean)
+      .map((card) => ({ card, column, isDone: column.id === doneId }))
+  );
+}
+
+/** Check whether a card matches the search query, person, and focus filters. */
 export function matchesCardFilter(
   card: KanbanCard,
-  searchQuery: string,
-  assigneeFilter: string
+  filter: CardFilter,
+  isDone: boolean
 ): boolean {
-  if (assigneeFilter && card.assignee !== assigneeFilter) {
+  if (filter.assignee && card.assignee !== filter.assignee) {
     return false;
   }
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  if (filter.focus === "high" && card.priority !== "high") return false;
+  if (filter.focus === "overdue" || filter.focus === "soon") {
+    const status = getDueInfo(card.dueDate, filter.today, isDone)?.status;
+    const wanted = filter.focus === "overdue" ? ["overdue"] : ["today", "soon"];
+    if (!status || !wanted.includes(status)) return false;
+  }
+
+  const normalizedQuery = filter.query.trim().toLowerCase();
   if (!normalizedQuery) return true;
 
   return (
@@ -84,11 +140,11 @@ export function getActiveAssignees(state: BoardState): string[] {
 /** Group visible cards into horizontal swimlanes per responsible person across the five columns. */
 export function groupCardsByAssignee(
   state: BoardState,
-  searchQuery: string,
-  assigneeFilter: string
+  filter: CardFilter
 ): SwimlaneRow[] {
+  const doneId = state.columns.at(-1)?.id;
   const activeAssignees = getActiveAssignees(state).filter(
-    (person) => !assigneeFilter || person === assigneeFilter
+    (person) => !filter.assignee || person === filter.assignee
   );
 
   const rows: SwimlaneRow[] = [];
@@ -102,7 +158,7 @@ export function groupCardsByAssignee(
           (card): card is KanbanCard =>
             Boolean(card) &&
             card.assignee === person &&
-            matchesCardFilter(card, searchQuery, assigneeFilter)
+            matchesCardFilter(card, filter, column.id === doneId)
         );
       total += cards.length;
       return { column, cards };
@@ -190,8 +246,39 @@ export function computeBoardMetrics(state: BoardState): BoardMetrics {
   };
 }
 
-/** Generate actionable workflow bottleneck and workload balance insights for the Dashboard Radar. */
-export function computeFlowInsights(state: BoardState): FlowInsight[] {
+/** Due date health of open work, plus the next deadlines. */
+export function computeDeadlineMetrics(state: BoardState, today: string): DeadlineMetrics {
+  const metrics: DeadlineMetrics = {
+    overdue: 0,
+    dueToday: 0,
+    dueSoon: 0,
+    noDate: 0,
+    highPriority: 0,
+    upcoming: [],
+  };
+
+  for (const entry of listCards(state)) {
+    if (entry.card.priority === "high") metrics.highPriority += 1;
+    if (entry.isDone) continue;
+    const due = getDueInfo(entry.card.dueDate, today, false);
+    if (!due) {
+      metrics.noDate += 1;
+      continue;
+    }
+    if (due.status === "overdue") metrics.overdue += 1;
+    if (due.status === "today") metrics.dueToday += 1;
+    if (due.status === "soon") metrics.dueSoon += 1;
+    metrics.upcoming.push({ ...entry, due });
+  }
+
+  metrics.upcoming = metrics.upcoming
+    .sort((a, b) => a.due.days - b.due.days)
+    .slice(0, UPCOMING_LIMIT);
+  return metrics;
+}
+
+/** Generate actionable deadline, bottleneck, and workload insights for the Dashboard. */
+export function computeFlowInsights(state: BoardState, today: string): FlowInsight[] {
   const metrics = computeBoardMetrics(state);
   if (metrics.totalCards === 0) {
     return [
@@ -207,6 +294,21 @@ export function computeFlowInsights(state: BoardState): FlowInsight[] {
   }
 
   const insights: FlowInsight[] = [];
+  const deadlines = computeDeadlineMetrics(state, today);
+  const oldestOverdue = deadlines.upcoming[0];
+
+  if (deadlines.overdue > 0 && oldestOverdue) {
+    insights.push({
+      id: "overdue",
+      severity: "warning",
+      title: `${deadlines.overdue} ${deadlines.overdue === 1 ? "task is" : "tasks are"} overdue`,
+      detail: `Oldest: ${oldestOverdue.card.title} (${oldestOverdue.due.label}, ${oldestOverdue.card.assignee}). Replan or unblock before pulling new work.`,
+      actionLabel: "Show overdue",
+      actionType: "filter_focus",
+      focus: "overdue",
+    });
+  }
+
   const inProgressCol = state.columns[2];
   const reviewCol = state.columns[3];
   const doneCol = state.columns[4];

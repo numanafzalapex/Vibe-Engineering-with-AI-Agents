@@ -5,7 +5,8 @@ Next.js 16 (App Router) implementation of the Kanban Project workspace and Analy
 ## Features
 
 - Five fixed, inline-renamable columns loaded with sample data.
-- Task cards with title, details, and responsible person.
+- Task cards with title, details, responsible person, priority, and an optional due date.
+- Due status on each card (overdue, due today, due soon, or date), overdue counts per column, and focus filters for Overdue, Due soon, and High priority.
 - Pointer and keyboard drag-and-drop (`@dnd-kit`) with spoken, title-based announcements, plus an accessible column selector.
 - Undo history (`Ctrl+Z` or header button) for moves, edits, renames, deletes, and resets.
 - Card shortcuts on the focused drag handle: `E` edit, `Delete` remove, `1`-`5` move.
@@ -13,7 +14,7 @@ Next.js 16 (App Router) implementation of the Kanban Project workspace and Analy
 - Unified native `<dialog>` modal for adding and editing cards.
 - One-click delete with timed, focus-safe Undo snackbar notification.
 - Semantic `<search>` bar (`/` shortcut) and contributor filter chips.
-- Live **Dashboard** view with KPI tiles, native `<progress>` stage distribution, contributor workload table, and Flow Insights (WIP, review queue, workload balance).
+- Live **Dashboard** view with KPI tiles, a Deadlines panel, native `<progress>` stage distribution, contributor workload table, and Flow Insights (overdue work, WIP, review queue, workload balance).
 - Columns or per-person Swimlanes layout, Comfortable or Compact density, and inline quick add.
 - Standup mode: steps through each person with a timer and highlights their cards.
 - Keyboard shortcuts guide (`?`) and a confirmation step before resetting the board.
@@ -30,17 +31,18 @@ frontend/
 │   ├── app/
 │   │   ├── globals.css       Design tokens, light-dark() theme rules, tabs & progress styles
 │   │   ├── layout.tsx        Fonts, metadata, and color-scheme viewport setup
-│   │   └── page.tsx          Entry page
+│   │   └── page.tsx          Entry page, rendered per request with today's date
 │   ├── config/
-│   │   ├── board.config.ts   Five fixed columns, team list, and dummy cards
-│   │   └── theme.config.ts   Theme options and per-stage shade and icon mappings
+│   │   ├── board.config.ts   Five fixed columns, team list, and dummy cards with relative due dates
+│   │   └── theme.config.ts   Theme options, stage, priority, and due status colors and icons
 │   ├── types/
 │   │   └── kanban.ts         Domain interfaces
 │   ├── state/
 │   │   └── boardReducer.ts   Pure immutable board reducer and undo history reducer
 │   ├── lib/
-│   │   ├── analytics.ts      Live dashboard metrics and card filtering helpers
-│   │   ├── initials.ts       Assignee initials and deterministic tone helpers
+│   │   ├── analytics.ts      Dashboard metrics, deadlines, insights, and card filtering
+│   │   ├── dates.ts          Due date math and labels
+│   │   ├── initials.ts       Assignee initials
 │   │   ├── useModalDialog.ts Shared native <dialog> open/close and light-dismiss hook
 │   │   └── theme.ts          System theme detection and meta sync
 │   └── components/

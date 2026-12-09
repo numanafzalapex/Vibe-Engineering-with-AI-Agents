@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import { CalendarX2, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import { BOARD_CONFIG } from "@/config/board.config";
 import { PERSON_AVATAR_CLASS } from "@/config/theme.config";
 import { getInitials } from "@/lib/initials";
@@ -10,6 +10,7 @@ interface StandupBarProps {
   speakers: string[];
   speakerIndex: number;
   activeSpeakerTaskCount: number;
+  activeSpeakerOverdueCount: number;
   onPrevSpeaker: () => void;
   onNextSpeaker: () => void;
   onExit: () => void;
@@ -25,6 +26,7 @@ export function StandupBar({
   speakers,
   speakerIndex,
   activeSpeakerTaskCount,
+  activeSpeakerOverdueCount,
   onPrevSpeaker,
   onNextSpeaker,
   onExit,
@@ -89,6 +91,15 @@ export function StandupBar({
               ({activeSpeakerTaskCount}{" "}
               {activeSpeakerTaskCount === 1 ? "task" : "tasks"} highlighted)
             </span>
+            {activeSpeakerOverdueCount > 0 && (
+              <span
+                data-testid="standup-overdue"
+                className="ml-2 inline-flex items-center gap-1 rounded-full bg-[var(--danger-soft)] px-2 py-0.5 align-middle text-[11px] font-semibold text-[var(--danger)]"
+              >
+                <CalendarX2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {activeSpeakerOverdueCount} overdue
+              </span>
+            )}
           </p>
         </div>
       </div>

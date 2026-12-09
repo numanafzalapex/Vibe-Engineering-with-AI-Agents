@@ -1,12 +1,21 @@
 import {
+  Calendar,
+  CalendarCheck,
+  CalendarClock,
+  CalendarDays,
+  CalendarX2,
   CircleCheckBig,
   CircleDot,
   Eye,
   Inbox,
   LoaderCircle,
+  SignalHigh,
+  SignalLow,
+  SignalMedium,
   type LucideIcon,
 } from "lucide-react";
-import type { ColumnTone, ThemePreference } from "@/types/kanban";
+import type { DueStatus } from "@/lib/dates";
+import type { ColumnTone, Priority, ThemePreference } from "@/types/kanban";
 
 export const THEME_OPTIONS: ReadonlyArray<{
   value: ThemePreference;
@@ -75,3 +84,26 @@ export const TONE_ICONS: Record<ColumnTone, LucideIcon> = {
 
 /** Avatar style for a person shown outside any stage (theme blue). */
 export const PERSON_AVATAR_CLASS = "bg-[var(--accent)] text-[var(--on-accent)]";
+
+const DANGER_SOFT = "bg-[var(--danger-soft)] text-[var(--danger)]";
+
+/** Priority levels, highest first, each with a label, signal icon, and status color. */
+export const PRIORITY_STYLES: Record<
+  Priority,
+  { label: string; icon: LucideIcon; className: string }
+> = {
+  high: { label: "High", icon: SignalHigh, className: DANGER_SOFT },
+  medium: { label: "Medium", icon: SignalMedium, className: TONE_STYLES.amber.softClass },
+  low: { label: "Low", icon: SignalLow, className: TONE_STYLES.slate.softClass },
+};
+
+export const PRIORITY_ORDER: Priority[] = ["high", "medium", "low"];
+
+/** Due status colors and icons: red overdue, amber today, blue soon, neutral later, green done. */
+export const DUE_STYLES: Record<DueStatus, { icon: LucideIcon; className: string }> = {
+  overdue: { icon: CalendarX2, className: DANGER_SOFT },
+  today: { icon: CalendarClock, className: TONE_STYLES.amber.softClass },
+  soon: { icon: CalendarDays, className: TONE_STYLES.blue.softClass },
+  later: { icon: Calendar, className: "bg-[var(--bg-pill)] text-[var(--text-secondary)]" },
+  done: { icon: CalendarCheck, className: TONE_STYLES.green.softClass },
+};

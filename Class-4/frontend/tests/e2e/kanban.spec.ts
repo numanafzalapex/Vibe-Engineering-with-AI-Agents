@@ -461,7 +461,7 @@ test.describe("Kanban Project E2E", () => {
     await page.goto("/");
 
     await page.getByTestId("tab-dashboard").click();
-    await expect(page.getByTestId("insight-healthy-flow")).toBeVisible();
+    await expect(page.getByTestId("insight-overdue")).toContainText("2 tasks are overdue");
 
     await page.getByTestId("tab-board").click();
     await page
@@ -476,6 +476,70 @@ test.describe("Kanban Project E2E", () => {
       "aria-selected",
       "true"
     );
+  });
+
+  test("shows priority and due status, focuses on deadlines, and reports them on the Dashboard", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await expect(page.getByTestId("priority-card-5")).toContainText("High");
+    await expect(page.getByTestId("due-card-5")).toContainText("2 days overdue");
+    await expect(page.getByTestId("card-card-5")).toHaveAttribute("data-due", "overdue");
+    await expect(page.getByTestId("due-card-6")).toContainText("Due today");
+    await expect(page.getByTestId("due-card-3")).toContainText("Due in 2 days");
+    await expect(page.getByTestId("due-card-2")).toHaveCount(0);
+    await expect(page.getByTestId("card-card-8")).toHaveAttribute("data-due", "done");
+    await expect(page.getByTestId("overdue-count-col-progress")).toContainText("1");
+    await expect(page.getByTestId("overdue-count-col-review")).toContainText("1");
+    await expect(page.getByTestId("overdue-count-col-done")).toHaveCount(0);
+
+    const summary = page.getByTestId("filter-summary");
+    await page.getByTestId("focus-overdue").click();
+    await expect(page.getByTestId("focus-overdue")).toHaveAttribute("aria-pressed", "true");
+    await expect(summary).toHaveText("Showing 2 of 8 tasks");
+    await expect(page.getByTestId("card-card-7")).toBeVisible();
+    await expect(page.getByTestId("card-card-3")).toHaveCount(0);
+
+    await page.getByTestId("focus-soon").click();
+    await expect(summary).toHaveText("Showing 2 of 8 tasks");
+    await expect(page.getByTestId("card-card-6")).toBeVisible();
+
+    await page.getByTestId("focus-high").click();
+    await expect(summary).toHaveText("Showing 3 of 8 tasks");
+    await page.getByTestId("clear-filters-btn").click();
+    await expect(page.getByTestId("focus-high")).toHaveAttribute("aria-pressed", "false");
+
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const yesterdayIso = `${yesterday.getFullYear()}-${pad(yesterday.getMonth() + 1)}-${pad(yesterday.getDate())}`;
+
+    await page.getByTestId("edit-card-card-4").click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("radio", { name: "Medium" })).toBeChecked();
+    await dialog.locator("label", { hasText: "High" }).click();
+    await expect(dialog.getByRole("radio", { name: "High" })).toBeChecked();
+    await dialog.getByLabel("Due date").fill(yesterdayIso);
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+
+    await expect(page.getByTestId("priority-card-4")).toContainText("High");
+    await expect(page.getByTestId("due-card-4")).toContainText("1 day overdue");
+    await expect(page.getByTestId("overdue-count-col-todo")).toContainText("1");
+
+    await page.getByTestId("tab-dashboard").click();
+    await expect(page.getByTestId("deadline-overdue")).toHaveText("3");
+    await expect(page.getByTestId("deadline-today")).toHaveText("1");
+    await expect(page.getByTestId("upcoming-list").getByRole("listitem").first()).toContainText(
+      "Optimize image pipeline"
+    );
+    const overdueInsight = page.getByTestId("insight-overdue");
+    await expect(overdueInsight).toContainText("3 tasks are overdue");
+    await overdueInsight.getByRole("button", { name: "Show overdue" }).click();
+
+    await expect(page.getByTestId("tab-board")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("focus-overdue")).toHaveAttribute("aria-pressed", "true");
+    await expect(summary).toHaveText("Showing 3 of 8 tasks");
   });
 
   test("undoes moves, renames, and resets with the header button and Ctrl+Z", async ({

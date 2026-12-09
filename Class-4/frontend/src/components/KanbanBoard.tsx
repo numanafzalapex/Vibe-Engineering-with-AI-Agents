@@ -28,7 +28,7 @@ import {
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { BoardToolbar } from "@/components/BoardToolbar";
-import { CardDialog, type CardDialogState } from "@/components/CardDialog";
+import { CardDialog, type CardDialogState, type CardFields } from "@/components/CardDialog";
 import { ConfirmResetDialog } from "@/components/ConfirmResetDialog";
 import { DashboardView } from "@/components/DashboardView";
 import { HeaderBar, type WorkspaceView } from "@/components/HeaderBar";
@@ -45,9 +45,13 @@ import {
 import { THEME_OPTIONS } from "@/config/theme.config";
 import {
   computeBoardMetrics,
+  computeDeadlineMetrics,
   getActiveAssignees,
+  listCards,
   matchesCardFilter,
+  type CardFilter,
 } from "@/lib/analytics";
+import { getDueInfo } from "@/lib/dates";
 import { applyColorSchemeMeta } from "@/lib/theme";
 import {
   createInitialHistory,
@@ -58,6 +62,7 @@ import type {
   BoardDensity,
   BoardLayoutMode,
   BoardState,
+  FocusFilter,
   KanbanCard as KanbanCardType,
   ThemePreference,
 } from "@/types/kanban";
@@ -130,12 +135,16 @@ function describeDropTarget(board: BoardState, overId: UniqueIdentifier) {
     : `${target.column.title}, position ${target.index + 1} of ${total}`;
 }
 
-export function KanbanBoard() {
-  const [history, dispatch] = useReducer(
-    historyReducer,
-    undefined,
-    createInitialHistory
-  );
+const FOCUS_ANNOUNCEMENTS: Record<FocusFilter, string> = {
+  "": "Showing all tasks.",
+  overdue: "Showing overdue tasks.",
+  soon: "Showing tasks due in the next few days.",
+  high: "Showing high priority tasks.",
+};
+
+/** `today` (YYYY-MM-DD) comes from the server so due labels match during hydration. */
+export function KanbanBoard({ today }: { today: string }) {
+  const [history, dispatch] = useReducer(historyReducer, today, createInitialHistory);
   const state = history.present;
   const canUndo = history.past.length > 0;
   const dndId = useId();
@@ -149,6 +158,7 @@ export function KanbanBoard() {
   const [activeView, setActiveView] = useState<WorkspaceView>("board");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedAssignee, setSelectedAssignee] = useState("");
+  const [focus, setFocus] = useState<FocusFilter>("");
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [dialogState, setDialogState] = useState<CardDialogState | null>(null);
   const [deletedSnapshot, setDeletedSnapshot] =
@@ -306,27 +316,17 @@ export function KanbanBoard() {
     setAnnouncement(`Renamed column to ${title}.`);
   }
 
-  function handleCreateCard(input: {
-    columnId: string;
-    title: string;
-    details: string;
-    assignee: string;
-  }) {
+  function handleCreateCard(input: CardFields & { columnId: string }) {
     dispatch({ type: "ADD_CARD", ...input });
     const col = state.columns.find((c) => c.id === input.columnId);
     setAnnouncement(`Added ${input.title.trim()} to ${col ? col.title : "column"}.`);
   }
 
   function handleQuickAddCard(columnId: string, title: string, assignee: string) {
-    handleCreateCard({ columnId, title, details: "", assignee });
+    handleCreateCard({ columnId, title, details: "", assignee, priority: "medium", dueDate: "" });
   }
 
-  function handleUpdateCard(input: {
-    cardId: string;
-    title: string;
-    details: string;
-    assignee: string;
-  }) {
+  function handleUpdateCard(input: CardFields & { cardId: string }) {
     dispatch({ type: "EDIT_CARD", ...input });
     setAnnouncement(`Updated ${input.title.trim()}.`);
   }
@@ -377,9 +377,10 @@ export function KanbanBoard() {
   }
 
   function handleResetBoard() {
-    dispatch({ type: "RESET_BOARD" });
+    dispatch({ type: "RESET_BOARD", today });
     setSearchQuery("");
     setSelectedAssignee("");
+    setFocus("");
     setDeletedSnapshot(null);
     setSpeakerIndex(0);
     setAnnouncement("Board reset to sample tasks. Press Control Z to undo.");
@@ -394,8 +395,21 @@ export function KanbanBoard() {
 
   function handleFilterFromDashboard(assignee: string) {
     setSearchQuery("");
+    setFocus("");
     setActiveView("board");
     handleSelectAssignee(assignee);
+  }
+
+  function handleFocusChange(next: FocusFilter) {
+    setFocus(next);
+    setAnnouncement(FOCUS_ANNOUNCEMENTS[next]);
+  }
+
+  function handleFocusFromDashboard(next: FocusFilter) {
+    setSearchQuery("");
+    setSelectedAssignee("");
+    setActiveView("board");
+    handleFocusChange(next);
   }
 
   const activeCard = activeCardId ? state.cards[activeCardId] : null;
@@ -403,19 +417,26 @@ export function KanbanBoard() {
     ? findColumnByCardId(state, activeCardId)
     : undefined;
   const metrics = computeBoardMetrics(state);
+  const deadlines = computeDeadlineMetrics(state, today);
+  const cardEntries = listCards(state);
+  const filter: CardFilter = { query: searchQuery, assignee: selectedAssignee, focus, today };
+  const isOverdue = (card: KanbanCardType) =>
+    getDueInfo(card.dueDate, today, false)?.status === "overdue";
   const assignees = getActiveAssignees(state);
   const speakers = assignees;
   const currentSpeakerIndex = Math.min(speakerIndex, speakers.length - 1);
   const spotlightAssignee = standupActive
     ? (speakers[currentSpeakerIndex] ?? null)
     : null;
-  const speakerTaskCount = spotlightAssignee
-    ? Object.values(state.cards).filter((card) => card.assignee === spotlightAssignee).length
-    : 0;
-  const isFiltered = searchQuery.trim().length > 0 || selectedAssignee !== "";
-  const visibleCount = Object.values(state.cards).filter((card) =>
-    matchesCardFilter(card, searchQuery, selectedAssignee)
+  const speakerEntries = cardEntries.filter(({ card }) => card.assignee === spotlightAssignee);
+  const speakerOverdueCount = speakerEntries.filter(
+    ({ card, isDone }) => !isDone && isOverdue(card)
   ).length;
+  const isFiltered = searchQuery.trim().length > 0 || selectedAssignee !== "" || focus !== "";
+  const visibleCount = cardEntries.filter(({ card, isDone }) =>
+    matchesCardFilter(card, filter, isDone)
+  ).length;
+  const doneColumnId = state.columns.at(-1)?.id;
 
   function handleToggleStandup() {
     const next = !standupActive;
@@ -474,11 +495,19 @@ export function KanbanBoard() {
                 assignees={assignees}
                 selectedAssignee={selectedAssignee}
                 onSelectAssignee={handleSelectAssignee}
+                focus={focus}
+                focusCounts={{
+                  overdue: deadlines.overdue,
+                  soon: deadlines.dueToday + deadlines.dueSoon,
+                  high: deadlines.highPriority,
+                }}
+                onFocusChange={handleFocusChange}
                 visibleCount={visibleCount}
                 totalCount={metrics.totalCards}
                 onClearFilters={() => {
                   setSearchQuery("");
                   setSelectedAssignee("");
+                  setFocus("");
                 }}
                 layoutMode={layoutMode}
                 onLayoutChange={setLayoutMode}
@@ -492,7 +521,8 @@ export function KanbanBoard() {
                 <StandupBar
                   speakers={speakers}
                   speakerIndex={currentSpeakerIndex}
-                  activeSpeakerTaskCount={speakerTaskCount}
+                  activeSpeakerTaskCount={speakerEntries.length}
+                  activeSpeakerOverdueCount={speakerOverdueCount}
                   onPrevSpeaker={() => handleStepSpeaker(-1)}
                   onNextSpeaker={() => handleStepSpeaker(1)}
                   onExit={handleToggleStandup}
@@ -502,8 +532,7 @@ export function KanbanBoard() {
               {layoutMode === "swimlanes" ? (
                 <SwimlaneBoard
                   state={state}
-                  searchQuery={searchQuery}
-                  selectedAssignee={selectedAssignee}
+                  filter={filter}
                   density={density}
                   spotlightAssignee={spotlightAssignee}
                   onAddCardForAssignee={(column, assignee) =>
@@ -536,11 +565,15 @@ export function KanbanBoard() {
                         const allColumnCards = column.cardIds
                           .map((id) => state.cards[id])
                           .filter(Boolean);
+                        const isDoneColumn = column.id === doneColumnId;
                         const filteredCards = isFiltered
                           ? allColumnCards.filter((card) =>
-                              matchesCardFilter(card, searchQuery, selectedAssignee)
+                              matchesCardFilter(card, filter, isDoneColumn)
                             )
                           : allColumnCards;
+                        const overdueCount = isDoneColumn
+                          ? 0
+                          : allColumnCards.filter(isOverdue).length;
                         const columnAssignees = [
                           ...new Set(allColumnCards.map((card) => card.assignee)),
                         ];
@@ -551,6 +584,8 @@ export function KanbanBoard() {
                             column={column}
                             cards={filteredCards}
                             totalColumnCount={allColumnCards.length}
+                            overdueCount={overdueCount}
+                            today={today}
                             columnAssignees={columnAssignees}
                             selectedAssignee={selectedAssignee}
                             isFiltered={isFiltered}
@@ -575,6 +610,7 @@ export function KanbanBoard() {
                           card={activeCard}
                           columnId={activeCardColumn.id}
                           columns={state.columns}
+                          today={today}
                           density={density}
                           onEdit={() => {}}
                           onDelete={() => {}}
@@ -598,8 +634,10 @@ export function KanbanBoard() {
           {activeView === "dashboard" && (
             <DashboardView
               state={state}
+              today={today}
               onOpenBoard={() => setActiveView("board")}
               onFilterByAssignee={handleFilterFromDashboard}
+              onFilterByFocus={handleFocusFromDashboard}
             />
           )}
         </div>

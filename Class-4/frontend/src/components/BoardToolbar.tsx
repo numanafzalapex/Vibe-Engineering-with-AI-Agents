@@ -2,8 +2,23 @@
 
 import { useId } from "react";
 import { Mic, Search, X } from "lucide-react";
+import { DUE_STYLES, PRIORITY_STYLES } from "@/config/theme.config";
 import { getInitials } from "@/lib/initials";
-import type { BoardDensity, BoardLayoutMode } from "@/types/kanban";
+import type { BoardDensity, BoardLayoutMode, FocusFilter } from "@/types/kanban";
+
+export type FocusCounts = Record<Exclude<FocusFilter, "">, number>;
+
+const FOCUS_OPTIONS = [
+  { value: "overdue", label: "Overdue", icon: DUE_STYLES.overdue.icon, iconClass: "text-[var(--danger)]" },
+  { value: "soon", label: "Due soon", icon: DUE_STYLES.soon.icon, iconClass: "text-[var(--blue-ink)]" },
+  { value: "high", label: "High priority", icon: PRIORITY_STYLES.high.icon, iconClass: "text-[var(--danger)]" },
+] as const;
+
+const CHIP_BASE =
+  "inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors pointer-coarse:min-h-10";
+const CHIP_IDLE =
+  "border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]";
+const CHIP_ACTIVE = "border-[var(--ink)] bg-[var(--ink)] text-[var(--on-ink)]";
 
 interface BoardToolbarProps {
   searchInputRef: React.RefObject<HTMLInputElement | null>;
@@ -12,6 +27,9 @@ interface BoardToolbarProps {
   assignees: string[];
   selectedAssignee: string;
   onSelectAssignee: (assignee: string) => void;
+  focus: FocusFilter;
+  focusCounts: FocusCounts;
+  onFocusChange: (focus: FocusFilter) => void;
   visibleCount: number;
   totalCount: number;
   onClearFilters: () => void;
@@ -72,6 +90,9 @@ export function BoardToolbar({
   assignees,
   selectedAssignee,
   onSelectAssignee,
+  focus,
+  focusCounts,
+  onFocusChange,
   visibleCount,
   totalCount,
   onClearFilters,
@@ -83,7 +104,8 @@ export function BoardToolbar({
   onToggleStandup,
 }: BoardToolbarProps) {
   const searchId = useId();
-  const isFiltered = searchQuery.trim().length > 0 || selectedAssignee !== "";
+  const isFiltered =
+    searchQuery.trim().length > 0 || selectedAssignee !== "" || focus !== "";
 
   return (
     <search
@@ -174,6 +196,34 @@ export function BoardToolbar({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Focus on deadlines and priority"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {FOCUS_OPTIONS.map((option) => {
+              const active = focus === option.value;
+              const Icon = option.icon;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => onFocusChange(active ? "" : option.value)}
+                  aria-pressed={active}
+                  data-testid={`focus-${option.value}`}
+                  className={`${CHIP_BASE} ${active ? CHIP_ACTIVE : CHIP_IDLE}`}
+                >
+                  <Icon
+                    className={`h-3.5 w-3.5 ${active ? "" : option.iconClass}`}
+                    aria-hidden="true"
+                  />
+                  <span>{option.label}</span>
+                  <span className="tabular-nums opacity-80">{focusCounts[option.value]}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span aria-hidden="true" className="hidden h-5 w-px bg-[var(--border-strong)] sm:block" />
           <Segmented
             label="Layout"
             value={layoutMode}

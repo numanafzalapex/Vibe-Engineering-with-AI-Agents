@@ -36,10 +36,12 @@ describe("boardReducer", () => {
     expect(next).toBe(initial);
   });
 
-  it("adds a new card with title, details, and assignee to the target column", () => {
+  it("adds a new card with title, details, assignee, priority, and due date", () => {
     const initial = createInitialBoardState();
     const next = boardReducer(initial, {
       type: "ADD_CARD",
+      priority: "high",
+      dueDate: "2026-12-20",
       columnId: "col-todo",
       id: "card-custom-1",
       title: "  Write API docs  ",
@@ -52,6 +54,8 @@ describe("boardReducer", () => {
       title: "Write API docs",
       details: "Cover authentication-free endpoints",
       assignee: "Clara Chen",
+      priority: "high",
+      dueDate: "2026-12-20",
     });
     const todoCol = next.columns.find((c) => c.id === "col-todo");
     expect(todoCol?.cardIds).toContain("card-custom-1");
@@ -62,6 +66,8 @@ describe("boardReducer", () => {
     expect(
       boardReducer(initial, {
         type: "ADD_CARD",
+        priority: "high",
+        dueDate: "2026-12-20",
         columnId: "col-todo",
         title: "   ",
         details: "Details",
@@ -72,6 +78,8 @@ describe("boardReducer", () => {
     expect(
       boardReducer(initial, {
         type: "ADD_CARD",
+        priority: "high",
+        dueDate: "2026-12-20",
         columnId: "col-todo",
         title: "Valid title",
         details: "Details",
@@ -82,6 +90,8 @@ describe("boardReducer", () => {
     expect(
       boardReducer(initial, {
         type: "ADD_CARD",
+        priority: "high",
+        dueDate: "2026-12-20",
         columnId: "col-missing",
         title: "Valid title",
         details: "Details",
@@ -90,10 +100,12 @@ describe("boardReducer", () => {
     ).toBe(initial);
   });
 
-  it("edits an existing card title, details, and assignee while keeping its column position", () => {
+  it("edits every card field while keeping its column position", () => {
     const initial = createInitialBoardState();
     const next = boardReducer(initial, {
       type: "EDIT_CARD",
+      priority: "high",
+      dueDate: "2026-12-20",
       cardId: "card-1",
       title: "  Refine telemetry schema  ",
       details: "  Add p95 latency alerts  ",
@@ -105,6 +117,8 @@ describe("boardReducer", () => {
       title: "Refine telemetry schema",
       details: "Add p95 latency alerts",
       assignee: "Elena Vance",
+      priority: "high",
+      dueDate: "2026-12-20",
     });
     expect(next.columns[0].cardIds[0]).toBe("card-1");
   });
@@ -114,6 +128,8 @@ describe("boardReducer", () => {
     expect(
       boardReducer(initial, {
         type: "EDIT_CARD",
+        priority: "high",
+        dueDate: "2026-12-20",
         cardId: "missing-id",
         title: "Updated",
         details: "Details",
@@ -124,6 +140,8 @@ describe("boardReducer", () => {
     expect(
       boardReducer(initial, {
         type: "EDIT_CARD",
+        priority: "high",
+        dueDate: "2026-12-20",
         cardId: "card-1",
         title: "   ",
         details: "Details",
@@ -210,7 +228,7 @@ describe("boardReducer", () => {
     const destCol = moved.columns.find((c) => c.id === "col-done");
     expect(destCol?.cardIds).toEqual(["card-8", "card-1"]);
 
-    const reset = boardReducer(moved, { type: "RESET_BOARD" });
-    expect(reset).toEqual(createInitialBoardState());
+    const reset = boardReducer(moved, { type: "RESET_BOARD", today: "2026-12-09" });
+    expect(reset).toEqual(createInitialBoardState("2026-12-09"));
   });
 });
