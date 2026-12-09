@@ -86,8 +86,9 @@ export function HeaderBar({
 
   return (
     <header className="kanban-surface z-20 lg:sticky lg:top-0 border-b border-[var(--border-subtle)] bg-[var(--bg-header)]">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 pt-3 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3.5 pb-3">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-3 sm:px-6 lg:flex-nowrap lg:px-8">
+        <div className="min-w-0 flex-1 lg:max-w-[360px]">
+          <div className="flex items-center gap-3.5 pb-2">
           <div
             aria-hidden="true"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--on-accent)] shadow-sm"
@@ -103,16 +104,17 @@ export function HeaderBar({
             </p>
           </div>
 
+          </div>
         </div>
 
         <nav
           aria-label="Workspace navigation"
-          className="order-3 flex w-full items-center justify-between border-t border-[var(--border-subtle)] pt-1 lg:order-2 lg:w-auto lg:border-t-0 lg:pt-0"
+          className="order-4 -mx-3 flex w-[calc(100%+1.5rem)] min-w-0 items-center justify-start overflow-x-auto border-t border-[var(--border-subtle)] px-3 pt-1 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:order-2 lg:mx-0 lg:w-auto lg:flex-1 lg:justify-center lg:overflow-visible lg:border-t-0 lg:px-0 lg:pt-0"
         >
           <div
             role="tablist"
             aria-label="Workspace views"
-            className="flex items-center gap-1"
+            className="flex shrink-0 items-center gap-1"
           >
             <button
               ref={boardTabRef}
@@ -156,7 +158,7 @@ export function HeaderBar({
           </div>
         </nav>
 
-        <div className="order-2 flex flex-wrap items-center gap-2.5 pb-3 lg:order-3">
+        <div className="order-3 flex w-full shrink-0 items-center justify-end gap-1.5 border-t border-[var(--border-subtle)] pt-2 sm:gap-2.5 lg:order-3 lg:w-auto lg:border-t-0 lg:pb-2 lg:pt-0">
           <div
             className="hidden items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] sm:inline-flex"
             aria-label={`${totalCards} active tasks, ${completionRate}% complete`}
@@ -176,10 +178,10 @@ export function HeaderBar({
             type="button"
             onClick={onQuickAdd}
             data-testid="quick-add-btn"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)] shadow-[0_6px_18px_var(--accent-soft)] transition-opacity hover:opacity-90"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--on-accent)] shadow-[0_6px_18px_var(--accent-soft)] transition-opacity hover:opacity-90 sm:px-4"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>New task</span>
+            <span className="hidden sm:inline">New task</span>
           </button>
 
           <button
@@ -200,7 +202,7 @@ export function HeaderBar({
             onClick={onResetBoard}
             data-testid="reset-board-btn"
             aria-label="Reset board to sample data"
-            className={`${GHOST_BUTTON} px-3.5`}
+            className={`${GHOST_BUTTON} hidden px-3.5 sm:inline-flex`}
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Reset</span>
@@ -213,67 +215,38 @@ export function HeaderBar({
             aria-label="Keyboard shortcuts"
             aria-keyshortcuts="?"
             title="Keyboard shortcuts (?)"
-            className={`${GHOST_BUTTON} w-10`}
+            className={`${GHOST_BUTTON} hidden w-10 sm:inline-flex`}
           >
             <Keyboard className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <div
-            role="group"
-            aria-label="Color theme"
-            className="inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-0.5"
-          >
-            {THEME_OPTIONS.map(({ value, label }) => {
-              const Icon = THEME_ICONS[value];
-              const active = themePreference === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => onSelectTheme(value)}
-                  aria-pressed={active}
-                  aria-label={label}
-                  title={label}
-                  data-testid={`theme-${value}`}
-                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-                    active
-                      ? "bg-[var(--ink)] text-[var(--on-ink)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </button>
-              );
-            })}
-          </div>
-
-          {userEmail && onSignOut && (
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                aria-label="Open account menu"
-                aria-expanded={accountOpen}
-                onClick={() => setAccountOpen((open) => !open)}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--accent-soft)] text-sm font-bold text-[var(--accent-ink)] shadow-sm transition hover:border-[var(--border-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-              >
-                {userEmail[0]?.toUpperCase() ?? "U"}
-              </button>
-              {accountOpen && (
-                <div className="absolute right-0 top-[calc(100%+0.6rem)] z-50 w-64 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-dialog)] p-3 shadow-xl backdrop-blur-xl">
-                  <p className="truncate px-2 py-1 text-sm font-semibold text-[var(--text-primary)]">{userEmail}</p>
-                  <div className="my-2 border-t border-[var(--border-subtle)]" />
-                  <button
-                    type="button"
-                    onClick={onSignOut}
-                    className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                  >
-                    Sign out
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
         </div>
+
+        {userEmail && onSignOut && (
+          <div className="order-2 relative ml-1 shrink-0 pb-2 lg:order-3 lg:ml-0">
+            <button type="button" aria-label="Open account menu" aria-expanded={accountOpen} onClick={() => setAccountOpen((open) => !open)} className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--accent-soft)] text-sm font-bold text-[var(--accent-ink)] shadow-sm transition hover:border-[var(--border-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
+              {userEmail[0]?.toUpperCase() ?? "U"}
+            </button>
+            {accountOpen && (
+              <div className="absolute right-0 top-[calc(100%+0.6rem)] z-50 w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-dialog)] p-3 shadow-xl backdrop-blur-xl">
+                <p className="truncate px-2 py-1 text-sm font-semibold text-[var(--text-primary)]">{userEmail}</p>
+                <div className="my-2 border-t border-[var(--border-subtle)]" />
+                <div className="flex items-center justify-between gap-3 px-2 py-1">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">Appearance</span>
+                  <div role="group" aria-label="Color theme" className="inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-0.5">
+                    {THEME_OPTIONS.map(({ value, label }) => {
+                      const Icon = THEME_ICONS[value];
+                      const active = themePreference === value;
+                      return <button key={value} type="button" onClick={() => onSelectTheme(value)} aria-pressed={active} aria-label={label} title={label} data-testid={`theme-${value}`} className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors ${active ? "bg-[var(--ink)] text-[var(--on-ink)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}><Icon className="h-4 w-4" aria-hidden="true" /></button>;
+                    })}
+                  </div>
+                </div>
+                <div className="my-2 border-t border-[var(--border-subtle)]" />
+                <button type="button" onClick={onSignOut} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">Sign out</button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );
