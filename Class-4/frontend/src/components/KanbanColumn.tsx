@@ -1,21 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Zap } from "lucide-react";
 import { KanbanCard } from "@/components/KanbanCard";
+import { BOARD_CONFIG } from "@/config/board.config";
 import { TONE_STYLES } from "@/config/theme.config";
-import type { KanbanCard as KanbanCardType, KanbanColumn as KanbanColumnType } from "@/types/kanban";
+import type {
+  BoardDensity,
+  KanbanCard as KanbanCardType,
+  KanbanColumn as KanbanColumnType,
+} from "@/types/kanban";
 
 interface KanbanColumnProps {
   column: KanbanColumnType;
   cards: KanbanCardType[];
   totalColumnCount: number;
   isFiltered: boolean;
+  density: BoardDensity;
+  spotlightAssignee: string | null;
   allColumns: KanbanColumnType[];
   onRenameColumn: (columnId: string, title: string) => void;
   onOpenAddCard: (column: KanbanColumnType) => void;
+  onQuickAddCard: (columnId: string, title: string, assignee: string) => void;
   onOpenEditCard: (card: KanbanCardType, columnId: string) => void;
   onDeleteCard: (cardId: string) => void;
   onMoveCardToColumn: (cardId: string, targetColumnId: string) => void;
@@ -26,16 +34,28 @@ export function KanbanColumn({
   cards,
   totalColumnCount,
   isFiltered,
+  density,
+  spotlightAssignee,
   allColumns,
   onRenameColumn,
   onOpenAddCard,
+  onQuickAddCard,
   onOpenEditCard,
   onDeleteCard,
   onMoveCardToColumn,
 }: KanbanColumnProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draftTitle, setDraftTitle] = useState(column.title);
+  const [isQuickAdding, setIsQuickAdding] = useState(false);
+  const [quickTitle, setQuickTitle] = useState("");
+  const [quickAssignee, setQuickAssignee] = useState<string>(
+    BOARD_CONFIG.suggestedAssignees[0]
+  );
+
   const inputRef = useRef<HTMLInputElement>(null);
+  const quickInputRef = useRef<HTMLInputElement>(null);
+  const quickTitleId = useId();
+  const quickAssigneeId = useId();
 
   const { setNodeRef, isOver } = useDroppable({
     id: column.id,
@@ -52,6 +72,12 @@ export function KanbanColumn({
     }
   }, [isEditing]);
 
+  useEffect(() => {
+    if (isQuickAdding) {
+      quickInputRef.current?.focus();
+    }
+  }, [isQuickAdding]);
+
   function startEditing() {
     setDraftTitle(column.title);
     setIsEditing(true);
@@ -67,7 +93,7 @@ export function KanbanColumn({
     setIsEditing(false);
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+  function handleRenameKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
       event.preventDefault();
       if (event.nativeEvent.isComposing || event.keyCode === 229) {
@@ -78,6 +104,31 @@ export function KanbanColumn({
       event.preventDefault();
       setDraftTitle(column.title);
       setIsEditing(false);
+    }
+  }
+
+  function handleQuickSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = quickTitle.trim();
+    if (!trimmed) {
+      quickInputRef.current?.focus();
+      return;
+    }
+    onQuickAddCard(column.id, trimmed, quickAssignee);
+    setQuickTitle("");
+    setIsQuickAdding(false);
+  }
+
+  function handleQuickKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setQuickTitle("");
+      setIsQuickAdding(false);
+    } else if (
+      event.key === "Enter" &&
+      (event.nativeEvent.isComposing || event.keyCode === 229)
+    ) {
+      event.preventDefault();
     }
   }
 
@@ -101,7 +152,7 @@ export function KanbanColumn({
             value={draftTitle}
             onChange={(e) => setDraftTitle(e.target.value)}
             onBlur={commitRename}
-            onKeyDown={handleKeyDown}
+            onKeyDown={handleRenameKeyDown}
             className="min-h-[34px] w-full rounded-lg border border-[var(--tone-cobalt)] bg-[var(--bg-input)] px-2.5 py-1 text-sm font-bold text-[var(--text-primary)]"
           />
         ) : (
@@ -141,19 +192,33 @@ export function KanbanColumn({
           strategy={verticalListSortingStrategy}
         >
           {cards.length > 0 ? (
-            <ul className="flex flex-col gap-3">
-              {cards.map((card) => (
-                <li key={card.id}>
-                  <KanbanCard
-                    card={card}
-                    columnId={column.id}
-                    columns={allColumns}
-                    onEdit={onOpenEditCard}
-                    onDelete={onDeleteCard}
-                    onMoveToColumn={onMoveCardToColumn}
-                  />
-                </li>
-              ))}
+            <ul
+              className={`flex flex-col ${
+                density === "compact" ? "gap-2" : "gap-3"
+              }`}
+            >
+              {cards.map((card) => {
+                const spotlightState = !spotlightAssignee
+                  ? "none"
+                  : card.assignee === spotlightAssignee
+                    ? "active"
+                    : "dimmed";
+
+                return (
+                  <li key={card.id}>
+                    <KanbanCard
+                      card={card}
+                      columnId={column.id}
+                      columns={allColumns}
+                      density={density}
+                      spotlightState={spotlightState}
+                      onEdit={onOpenEditCard}
+                      onDelete={onDeleteCard}
+                      onMoveToColumn={onMoveCardToColumn}
+                    />
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <div className="flex min-h-[112px] items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)]/50 px-4 py-6 text-center text-xs font-medium text-[var(--text-muted)]">
@@ -164,15 +229,90 @@ export function KanbanColumn({
       </div>
 
       <div className="p-3 pt-1.5">
-        <button
-          type="button"
-          onClick={() => onOpenAddCard(column)}
-          data-testid={`add-card-${column.id}`}
-          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-transparent bg-[var(--bg-card)]/75 px-3 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-card)]"
-        >
-          <Plus className="h-4 w-4 text-[var(--tone-cobalt)]" aria-hidden="true" />
-          <span>Add card</span>
-        </button>
+        {isQuickAdding ? (
+          <form
+            onSubmit={handleQuickSubmit}
+            data-testid={`inline-add-form-${column.id}`}
+            className="space-y-2 rounded-xl border border-[var(--tone-cobalt)] bg-[var(--bg-card)] p-2.5 shadow-sm"
+          >
+            <label htmlFor={quickTitleId} className="sr-only">
+              Quick task title for {column.title}
+            </label>
+            <input
+              ref={quickInputRef}
+              id={quickTitleId}
+              type="text"
+              maxLength={120}
+              value={quickTitle}
+              onChange={(e) => setQuickTitle(e.target.value)}
+              onKeyDown={handleQuickKeyDown}
+              data-testid={`inline-add-input-${column.id}`}
+              placeholder="Task title..."
+              className="min-h-[36px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+            />
+
+            <div className="flex items-center gap-1.5">
+              <label htmlFor={quickAssigneeId} className="sr-only">
+                Responsible person
+              </label>
+              <select
+                id={quickAssigneeId}
+                value={quickAssignee}
+                onChange={(e) => setQuickAssignee(e.target.value)}
+                data-testid={`inline-add-assignee-${column.id}`}
+                className="min-h-[32px] min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-xs font-medium text-[var(--text-primary)]"
+              >
+                {BOARD_CONFIG.suggestedAssignees.map((person) => (
+                  <option key={person} value={person}>
+                    {person}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="submit"
+                data-testid={`inline-add-submit-${column.id}`}
+                className="min-h-[32px] rounded-lg bg-[var(--tone-cobalt)] px-3 py-1 text-xs font-semibold text-[var(--on-accent)] hover:opacity-90"
+              >
+                Add
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickTitle("");
+                  setIsQuickAdding(false);
+                }}
+                className="min-h-[32px] rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenAddCard(column)}
+              data-testid={`add-card-${column.id}`}
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-transparent bg-[var(--bg-card)]/75 px-3 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-card)]"
+            >
+              <Plus className="h-4 w-4 text-[var(--tone-cobalt)]" aria-hidden="true" />
+              <span>Add card</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsQuickAdding(true)}
+              data-testid={`quick-inline-btn-${column.id}`}
+              aria-label={`Quick add card to ${column.title}`}
+              title="Quick inline add"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-transparent bg-[var(--bg-card)]/75 px-2.5 py-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-card)] hover:text-[var(--tone-teal)]"
+            >
+              <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Quick</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

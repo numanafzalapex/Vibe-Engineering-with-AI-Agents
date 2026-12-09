@@ -248,8 +248,18 @@ test.describe("Kanban Project E2E", () => {
     await dialog.getByRole("button", { name: "Add card" }).click();
     await expect(page.getByTestId("count-col-backlog")).toHaveText("3");
 
-    // Reset button restores initial dummy board
+    // Reset asks for confirmation; cancel keeps edits, confirm restores dummy board
     await page.getByTestId("reset-board-btn").click();
+    const confirmDialog = page.getByTestId("confirm-reset-dialog");
+    await expect(confirmDialog).toBeVisible();
+    await expect(page.getByTestId("cancel-reset-btn")).toBeFocused();
+    await page.getByTestId("cancel-reset-btn").click();
+    await expect(confirmDialog).toBeHidden();
+    await expect(page.getByTestId("count-col-backlog")).toHaveText("3");
+
+    await page.getByTestId("reset-board-btn").click();
+    await page.getByTestId("confirm-reset-btn").click();
+    await expect(confirmDialog).toBeHidden();
     await expect(page.getByTestId("count-col-backlog")).toHaveText("2");
 
     // Theme switching
@@ -309,5 +319,170 @@ test.describe("Kanban Project E2E", () => {
         document.documentElement.clientWidth
     );
     expect(dashboardOverflow).toBe(false);
+  });
+
+  test("adds a card inline with title and responsible person", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await page.getByTestId("quick-inline-btn-col-todo").click();
+    const input = page.getByTestId("inline-add-input-col-todo");
+    await expect(input).toBeFocused();
+
+    await page.getByTestId("inline-add-submit-col-todo").click();
+    await expect(page.getByTestId("count-col-todo")).toHaveText("2");
+
+    await input.fill("Write release checklist");
+    await page
+      .getByTestId("inline-add-assignee-col-todo")
+      .selectOption("Elena Vance");
+    await page.getByTestId("inline-add-submit-col-todo").click();
+
+    const readyCol = page.getByTestId("column-col-todo");
+    await expect(page.getByTestId("count-col-todo")).toHaveText("3");
+    await expect(readyCol).toContainText("Write release checklist");
+    await expect(readyCol).toContainText("Elena Vance");
+    await expect(page.getByTestId("inline-add-form-col-todo")).toHaveCount(0);
+  });
+
+  test("switches between Columns and Swimlanes layouts and density modes", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await page.getByTestId("density-compact").click();
+    await expect(page.getByTestId("density-compact")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await expect(page.getByTestId("card-card-1")).toHaveAttribute(
+      "data-density",
+      "compact"
+    );
+
+    await page.getByTestId("layout-swimlanes").click();
+    await expect(page.getByTestId("swimlane-board")).toBeVisible();
+    await expect(page.getByTestId("kanban-board")).toHaveCount(0);
+
+    const aminaLane = page.getByTestId("swimlane-Amina Tariq");
+    await expect(aminaLane.getByTestId("card-card-5")).toBeVisible();
+    await expect(aminaLane.getByTestId("card-card-8")).toBeVisible();
+    await expect(aminaLane).toContainText("2 tasks");
+
+    // Add task from a swimlane pre-fills the responsible person
+    await page
+      .getByTestId("swimlane-Clara Chen")
+      .getByRole("button", { name: "Add task" })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByLabel(/Responsible person/i)).toHaveValue(
+      "Clara Chen"
+    );
+    await dialog.getByLabel(/Title/i).fill("Polish empty states");
+    await dialog.getByRole("button", { name: "Add card" }).click();
+    await expect(page.getByTestId("swimlane-Clara Chen")).toContainText(
+      "3 tasks"
+    );
+
+    // Filters apply to swimlanes too
+    await page.getByTestId("board-search-input").fill("nothing matches this");
+    await expect(page.getByTestId("swimlane-empty")).toBeVisible();
+    await page.getByTestId("clear-filters-btn").click();
+
+    await page.getByTestId("layout-columns").click();
+    await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
+  });
+
+  test("runs standup mode with speaker spotlight and timer", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await page.getByTestId("standup-toggle").click();
+    await expect(page.getByTestId("standup-bar")).toBeVisible();
+    await expect(page.getByTestId("standup-speaker-name")).toContainText(
+      "Amina Tariq"
+    );
+    await expect(page.getByTestId("card-card-5")).toHaveAttribute(
+      "data-spotlight",
+      "active"
+    );
+    await expect(page.getByTestId("card-card-1")).toHaveAttribute(
+      "data-spotlight",
+      "dimmed"
+    );
+
+    await page.getByTestId("standup-next").click();
+    await expect(page.getByTestId("standup-speaker-name")).toContainText(
+      "Bilal Ahmed"
+    );
+    await expect(page.getByTestId("card-card-1")).toHaveAttribute(
+      "data-spotlight",
+      "active"
+    );
+
+    await page.getByTestId("standup-prev").click();
+    await page.getByTestId("standup-prev").click();
+    await expect(page.getByTestId("standup-speaker-name")).toContainText(
+      "Elena Vance"
+    );
+
+    const timer = page.getByTestId("standup-timer");
+    await expect(timer).toHaveText("02:00");
+    await page.getByRole("button", { name: "Start standup timer" }).click();
+    await expect(timer).not.toHaveText("02:00", { timeout: 3000 });
+    await page.getByRole("button", { name: "Reset standup timer" }).click();
+    await expect(timer).toHaveText("02:00");
+
+    await page.getByTestId("standup-exit").click();
+    await expect(page.getByTestId("standup-bar")).toHaveCount(0);
+    await expect(page.getByTestId("card-card-1")).toHaveAttribute(
+      "data-spotlight",
+      "none"
+    );
+  });
+
+  test("opens the keyboard shortcuts guide via ? key and header button", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const dialog = page.getByTestId("shortcuts-dialog");
+    await expect(async () => {
+      await page.keyboard.press("?");
+      await expect(dialog).toBeVisible({ timeout: 300 });
+    }).toPass();
+    await expect(page.getByTestId("close-shortcuts-btn")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    await page.getByTestId("shortcuts-btn").click();
+    await expect(dialog).toBeVisible();
+    await page.getByTestId("close-shortcuts-btn").click();
+    await expect(dialog).toBeHidden();
+  });
+
+  test("shows flow insights on the Dashboard that react to board changes", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await page.getByTestId("tab-dashboard").click();
+    await expect(page.getByTestId("insight-healthy-flow")).toBeVisible();
+
+    await page.getByTestId("tab-board").click();
+    await page
+      .getByLabel("Move Define telemetry schema to column")
+      .selectOption("col-progress");
+
+    await page.getByTestId("tab-dashboard").click();
+    const wip = page.getByTestId("insight-wip-overload");
+    await expect(wip).toContainText("High WIP in In Progress");
+    await wip.getByRole("button", { name: "Inspect board" }).click();
+    await expect(page.getByTestId("tab-board")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
   });
 });

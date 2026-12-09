@@ -3,10 +3,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { BOARD_CONFIG } from "@/config/board.config";
+import { useModalDialog } from "@/lib/useModalDialog";
 import type { KanbanCard, KanbanColumn } from "@/types/kanban";
 
 export type CardDialogState =
-  | { mode: "create"; column: KanbanColumn }
+  | { mode: "create"; column: KanbanColumn; defaultAssignee?: string }
   | { mode: "edit"; card: KanbanCard; columnTitle: string };
 
 interface CardDialogProps {
@@ -55,7 +56,9 @@ function CardDialogForm({
   const initialDetails =
     dialogState.mode === "edit" ? dialogState.card.details : "";
   const initialAssignee =
-    dialogState.mode === "edit" ? dialogState.card.assignee : "";
+    dialogState.mode === "edit"
+      ? dialogState.card.assignee
+      : (dialogState.defaultAssignee ?? "");
 
   const [title, setTitle] = useState(initialTitle);
   const [details, setDetails] = useState(initialDetails);
@@ -246,64 +249,11 @@ export function CardDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingId = useId();
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (dialogState) {
-      if (!dialog.open) {
-        dialog.showModal();
-      }
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [dialogState]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const handleClose = () => {
-      onClose();
-    };
-    dialog.addEventListener("close", handleClose);
-
-    if (!("closedBy" in HTMLDialogElement.prototype)) {
-      let pressedOutside = false;
-      const isOutside = (e: PointerEvent) => {
-        const rect = dialog.getBoundingClientRect();
-        return (
-          e.clientX < rect.left ||
-          e.clientX > rect.right ||
-          e.clientY < rect.top ||
-          e.clientY > rect.bottom
-        );
-      };
-      const onPointerDown = (e: PointerEvent) => {
-        pressedOutside = isOutside(e);
-      };
-      const onPointerUp = (e: PointerEvent) => {
-        if (pressedOutside && isOutside(e)) {
-          dialog.close();
-        }
-      };
-      dialog.addEventListener("pointerdown", onPointerDown);
-      dialog.addEventListener("pointerup", onPointerUp);
-      return () => {
-        dialog.removeEventListener("close", handleClose);
-        dialog.removeEventListener("pointerdown", onPointerDown);
-        dialog.removeEventListener("pointerup", onPointerUp);
-      };
-    }
-
-    return () => {
-      dialog.removeEventListener("close", handleClose);
-    };
-  }, [onClose]);
+  useModalDialog(dialogRef, dialogState !== null, onClose);
 
   const formKey = dialogState
     ? dialogState.mode === "create"
-      ? `create-${dialogState.column.id}`
+      ? `create-${dialogState.column.id}-${dialogState.defaultAssignee ?? "any"}`
       : `edit-${dialogState.card.id}`
     : "idle";
 

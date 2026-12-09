@@ -10,7 +10,10 @@ Next.js 16 (App Router) implementation of the Kanban Project workspace and Analy
 - Unified native `<dialog>` modal for adding and editing cards.
 - One-click delete with timed, focus-safe Undo snackbar notification.
 - Semantic `<search>` bar (`/` shortcut) and contributor filter chips.
-- Live **Dashboard** view with KPI tiles, native `<progress>` stage distribution, and contributor workload table.
+- Live **Dashboard** view with KPI tiles, native `<progress>` stage distribution, contributor workload table, and Flow Insights (WIP, review queue, workload balance).
+- Columns or per-person Swimlanes layout, Comfortable or Compact density, and inline quick add.
+- Standup mode: steps through each person with a timer and highlights their cards.
+- Keyboard shortcuts guide (`?`) and a confirmation step before resetting the board.
 - Material-inspired three-color contrast palette (`Cobalt`, `Teal`, `Coral`) with Day and Night modes.
 
 ## Folder Structure
@@ -32,15 +35,20 @@ frontend/
 │   ├── lib/
 │   │   ├── analytics.ts      Live dashboard metrics and card filtering helpers
 │   │   ├── initials.ts       Assignee initials and deterministic tone helpers
+│   │   ├── useModalDialog.ts Shared native <dialog> open/close and light-dismiss hook
 │   │   └── theme.ts          System theme detection and meta sync
 │   └── components/
-│       ├── HeaderBar.tsx     Top bar with Board/Dashboard tabs, quick add, reset, theme toggle
-│       ├── BoardToolbar.tsx  Search bar and assignee filter chips
+│       ├── HeaderBar.tsx     Top bar with Board/Dashboard tabs, quick add, reset, shortcuts, theme toggle
+│       ├── BoardToolbar.tsx  Search, assignee chips, layout, density, and standup controls
+│       ├── SwimlaneBoard.tsx Per-person rows across the five columns
+│       ├── StandupBar.tsx    Standup speaker stepper and timer
 │       ├── DashboardView.tsx Live KPI cards, stage breakdown, and workload table
 │       ├── KanbanBoard.tsx   DndContext orchestration, filtering, and live announcements
 │       ├── KanbanColumn.tsx  Droppable column with IME-safe inline renaming
 │       ├── KanbanCard.tsx    Draggable Material card with edit, move, and delete controls
 │       ├── CardDialog.tsx    Accessible native <dialog> form for creating and editing cards
+│       ├── ShortcutsDialog.tsx    Keyboard shortcuts guide
+│       ├── ConfirmResetDialog.tsx Reset confirmation
 │       └── UndoSnackbar.tsx  Timed undo-delete status banner
 └── tests/
     ├── unit/                 Vitest unit suites

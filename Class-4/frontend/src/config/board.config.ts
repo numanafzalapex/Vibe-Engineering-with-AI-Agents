@@ -8,6 +8,8 @@ export const BOARD_CONFIG = {
   boardTitle: "Sprint Delivery Board",
   boardSubtitle: "Five-stage workflow for engineering and design delivery",
   fixedColumnCount: 5,
+  wipWarningThreshold: 3,
+  standupSecondsPerPerson: 120,
   suggestedAssignees: [
     "Amina Tariq",
     "Bilal Ahmed",

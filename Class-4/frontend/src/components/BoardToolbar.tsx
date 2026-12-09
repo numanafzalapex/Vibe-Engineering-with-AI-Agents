@@ -1,8 +1,9 @@
 "use client";
 
 import { useId } from "react";
-import { Search, X } from "lucide-react";
+import { Mic, Search, X } from "lucide-react";
 import { getInitials } from "@/lib/initials";
+import type { BoardDensity, BoardLayoutMode } from "@/types/kanban";
 
 interface BoardToolbarProps {
   searchInputRef: React.RefObject<HTMLInputElement | null>;
@@ -14,6 +15,54 @@ interface BoardToolbarProps {
   visibleCount: number;
   totalCount: number;
   onClearFilters: () => void;
+  layoutMode: BoardLayoutMode;
+  onLayoutChange: (mode: BoardLayoutMode) => void;
+  density: BoardDensity;
+  onDensityChange: (density: BoardDensity) => void;
+  standupActive: boolean;
+  onToggleStandup: () => void;
+}
+
+interface SegmentedProps<T extends string> {
+  label: string;
+  value: T;
+  options: ReadonlyArray<{ value: T; label: string }>;
+  onChange: (value: T) => void;
+}
+
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: SegmentedProps<T>) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5"
+    >
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(option.value)}
+            data-testid={`${label.toLowerCase()}-${option.value}`}
+            className={`min-h-[30px] rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+              active
+                ? "bg-[var(--tone-cobalt)] text-[var(--on-accent)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 export function BoardToolbar({
@@ -26,6 +75,12 @@ export function BoardToolbar({
   visibleCount,
   totalCount,
   onClearFilters,
+  layoutMode,
+  onLayoutChange,
+  density,
+  onDensityChange,
+  standupActive,
+  onToggleStandup,
 }: BoardToolbarProps) {
   const searchId = useId();
   const isFiltered = searchQuery.trim().length > 0 || selectedAssignee !== "";
@@ -33,7 +88,7 @@ export function BoardToolbar({
   return (
     <search
       aria-label="Filter board tasks"
-      className="kanban-surface mb-5 flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-header)] p-3.5 shadow-xs lg:flex-row lg:items-center lg:justify-between"
+      className="kanban-surface mb-5 flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-header)] p-3.5 shadow-xs"
     >
       <div className="flex flex-1 flex-wrap items-center gap-3">
         <div className="relative min-w-[230px] flex-1 sm:max-w-sm">
@@ -117,26 +172,63 @@ export function BoardToolbar({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-2.5 text-xs lg:border-t-0 lg:pt-0">
-        <span
-          data-testid="filter-summary"
-          className="font-medium text-[var(--text-secondary)] tabular-nums"
-        >
-          {isFiltered
-            ? `Showing ${visibleCount} of ${totalCount} tasks`
-            : `${totalCount} ${totalCount === 1 ? "task" : "tasks"} across 5 stages`}
-        </span>
-
-        {isFiltered && (
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            label="Layout"
+            value={layoutMode}
+            options={[
+              { value: "columns", label: "Columns" },
+              { value: "swimlanes", label: "Swimlanes" },
+            ]}
+            onChange={onLayoutChange}
+          />
+          <Segmented
+            label="Density"
+            value={density}
+            options={[
+              { value: "comfortable", label: "Comfortable" },
+              { value: "compact", label: "Compact" },
+            ]}
+            onChange={onDensityChange}
+          />
           <button
             type="button"
-            onClick={onClearFilters}
-            data-testid="clear-filters-btn"
-            className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[var(--border-strong)] px-3 py-1 font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-pill)]"
+            onClick={onToggleStandup}
+            aria-pressed={standupActive}
+            data-testid="standup-toggle"
+            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 font-semibold transition-colors ${
+              standupActive
+                ? "border-[var(--tone-coral)] bg-[var(--tone-coral-soft)] text-[var(--tone-coral-ink)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            }`}
           >
-            Clear
+            <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Standup</span>
           </button>
-        )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span
+            data-testid="filter-summary"
+            className="font-medium text-[var(--text-secondary)] tabular-nums"
+          >
+            {isFiltered
+              ? `Showing ${visibleCount} of ${totalCount} tasks`
+              : `${totalCount} ${totalCount === 1 ? "task" : "tasks"} across 5 stages`}
+          </span>
+
+          {isFiltered && (
+            <button
+              type="button"
+              onClick={onClearFilters}
+              data-testid="clear-filters-btn"
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[var(--border-strong)] px-3 py-1 font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-pill)]"
+            >
+              Clear
+            </button>
+          )}
+        </div>
       </div>
     </search>
   );

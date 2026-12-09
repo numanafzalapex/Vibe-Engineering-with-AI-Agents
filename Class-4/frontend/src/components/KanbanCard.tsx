@@ -5,12 +5,19 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Pencil, Trash2 } from "lucide-react";
 import { TONE_STYLES } from "@/config/theme.config";
 import { getAssigneeTone, getInitials } from "@/lib/initials";
-import type { KanbanCard as KanbanCardType, KanbanColumn } from "@/types/kanban";
+import type {
+  BoardDensity,
+  KanbanCard as KanbanCardType,
+  KanbanColumn,
+} from "@/types/kanban";
 
 interface KanbanCardProps {
   card: KanbanCardType;
   columnId: string;
   columns: KanbanColumn[];
+  density?: BoardDensity;
+  spotlightState?: "active" | "dimmed" | "none";
+  disableDrag?: boolean;
   onEdit: (card: KanbanCardType, columnId: string) => void;
   onDelete: (cardId: string) => void;
   onMoveToColumn: (cardId: string, targetColumnId: string) => void;
@@ -21,6 +28,9 @@ export function KanbanCard({
   card,
   columnId,
   columns,
+  density = "comfortable",
+  spotlightState = "none",
+  disableDrag = false,
   onEdit,
   onDelete,
   onMoveToColumn,
@@ -40,7 +50,7 @@ export function KanbanCard({
       cardId: card.id,
       columnId,
     },
-    disabled: isOverlay,
+    disabled: isOverlay || disableDrag,
   });
 
   const style = isOverlay
@@ -52,8 +62,10 @@ export function KanbanCard({
 
   const assigneeTone = getAssigneeTone(card.assignee);
   const avatarStyle = TONE_STYLES[assigneeTone].avatarClass;
+  const isCompact = density === "compact";
 
   function handleArticlePointerDown(event: React.PointerEvent<HTMLElement>) {
+    if (disableDrag) return;
     const target = event.target as HTMLElement;
     if (target.closest("button, select, input, textarea, a")) {
       return;
@@ -61,9 +73,16 @@ export function KanbanCard({
     listeners?.onPointerDown?.(event as unknown as PointerEvent);
   }
 
+  let spotlightClasses = "";
+  if (spotlightState === "active") {
+    spotlightClasses = "ring-2 ring-[var(--tone-cobalt)]";
+  } else if (spotlightState === "dimmed") {
+    spotlightClasses = "grayscale border-dashed bg-[var(--bg-column)]! shadow-none!";
+  }
+
   return (
     <article
-      ref={isOverlay ? undefined : setNodeRef}
+      ref={isOverlay || disableDrag ? undefined : setNodeRef}
       style={{
         ...style,
         boxShadow: isOverlay
@@ -72,22 +91,36 @@ export function KanbanCard({
       }}
       onPointerDown={isOverlay ? undefined : handleArticlePointerDown}
       data-testid={`card-${card.id}`}
-      className={`kanban-surface group relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 transition-colors select-none hover:bg-[var(--bg-card-hover)] ${
-        isDragging ? "opacity-35" : "opacity-100"
-      } ${isOverlay ? "rotate-[1deg] cursor-grabbing ring-2 ring-[var(--tone-cobalt)]" : "cursor-grab"}`}
+      data-density={density}
+      data-spotlight={spotlightState}
+      className={`kanban-surface group relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] transition-all select-none hover:bg-[var(--bg-card-hover)] ${
+        isCompact ? "p-2.5" : "p-4"
+      } ${isDragging ? "opacity-35" : ""} ${spotlightClasses} ${
+        isOverlay
+          ? "rotate-[1deg] cursor-grabbing ring-2 ring-[var(--tone-cobalt)]"
+          : disableDrag
+            ? "cursor-default"
+            : "cursor-grab"
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-start gap-2">
-          <button
-            type="button"
-            aria-label={`Reorder or drag ${card.title}`}
-            {...(isOverlay ? {} : attributes)}
-            {...(isOverlay ? {} : listeners)}
-            className="mt-0.5 inline-flex h-6 w-6 shrink-0 cursor-grab items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-pill)] hover:text-[var(--text-primary)] active:cursor-grabbing"
+        <div className="flex min-w-0 items-start gap-1.5">
+          {!disableDrag && (
+            <button
+              type="button"
+              aria-label={`Reorder or drag ${card.title}`}
+              {...(isOverlay ? {} : attributes)}
+              {...(isOverlay ? {} : listeners)}
+              className="mt-0.5 inline-flex h-6 w-6 shrink-0 cursor-grab items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-pill)] hover:text-[var(--text-primary)] active:cursor-grabbing"
+            >
+              <GripVertical className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+          <h3
+            className={`font-semibold leading-snug text-[var(--text-primary)] break-words ${
+              isCompact ? "text-xs" : "text-sm"
+            }`}
           >
-            <GripVertical className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <h3 className="text-sm font-semibold leading-snug text-[var(--text-primary)] break-words">
             {card.title}
           </h3>
         </div>
@@ -116,16 +149,26 @@ export function KanbanCard({
       </div>
 
       {card.details && (
-        <p className="mt-2 pl-8 text-xs leading-relaxed text-[var(--text-secondary)] break-words">
+        <p
+          className={`text-xs leading-relaxed text-[var(--text-secondary)] break-words ${
+            disableDrag ? "pl-0" : "pl-7"
+          } ${isCompact ? "mt-1 line-clamp-1" : "mt-2"}`}
+        >
           {card.details}
         </p>
       )}
 
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 pl-8">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] ${
+          disableDrag ? "pl-0" : "pl-7"
+        } ${isCompact ? "mt-2 pt-2" : "mt-3.5 pt-3"}`}
+      >
         <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
-            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tracking-tight ${avatarStyle}`}
+            className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold tracking-tight ${avatarStyle} ${
+              isCompact ? "h-5 w-5 text-[10px]" : "h-6 w-6 text-[11px]"
+            }`}
           >
             {getInitials(card.assignee)}
           </span>
@@ -142,7 +185,7 @@ export function KanbanCard({
           aria-label={`Move ${card.title} to column`}
           value={columnId}
           onChange={(e) => onMoveToColumn(card.id, e.target.value)}
-          className="min-h-[28px] max-w-[120px] truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+          className="min-h-[28px] max-w-[116px] truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
         >
           {columns.map((col) => (
             <option key={col.id} value={col.id}>

@@ -153,6 +153,17 @@ Class 4/
   - [x] Header Quick Add and Reset Board controls.
   - [x] All unit tests, typecheck, lint, production build, and Playwright E2E tests pass after Phase 7 changes.
 
+### Phase 8: Workspace Views, Standup Mode & Flow Insights
+- **Deliverables**: `SwimlaneBoard.tsx`, `StandupBar.tsx`, `ShortcutsDialog.tsx`, `ConfirmResetDialog.tsx`, `useModalDialog.ts`, wired into `KanbanBoard.tsx`, `BoardToolbar.tsx`, `HeaderBar.tsx`, `DashboardView.tsx`.
+- **Success Criteria**:
+  - [x] Board toolbar switches between Columns and Swimlanes layouts and Comfortable and Compact density.
+  - [x] Inline quick add creates a card with title and responsible person inside any column.
+  - [x] Standup mode cycles speakers with a timer and highlights the speaker's cards without reducing text contrast.
+  - [x] `?` key and header button open a keyboard shortcuts dialog.
+  - [x] Reset Board asks for confirmation before discarding edits.
+  - [x] Dashboard shows Flow Insights with actions that open or filter the board.
+  - [x] All unit tests, typecheck, lint, production build, and Playwright E2E tests pass after Phase 8 changes.
+
 ---
 
 ## 6. Timeline & Milestones

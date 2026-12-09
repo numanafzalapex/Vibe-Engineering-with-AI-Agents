@@ -1,8 +1,20 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Layers, TrendingUp, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Info,
+  Layers,
+  TrendingUp,
+  Users,
+} from "lucide-react";
 import { TONE_STYLES } from "@/config/theme.config";
-import { computeBoardMetrics } from "@/lib/analytics";
+import {
+  computeBoardMetrics,
+  computeFlowInsights,
+  type FlowInsight,
+} from "@/lib/analytics";
 import { getAssigneeTone, getInitials } from "@/lib/initials";
 import type { BoardState } from "@/types/kanban";
 
@@ -18,12 +30,34 @@ const TONE_CSS_VARS = {
   coral: "var(--tone-coral)",
 } as const;
 
+const INSIGHT_STYLES: Record<
+  FlowInsight["severity"],
+  { label: string; Icon: typeof Info; className: string }
+> = {
+  warning: {
+    label: "Warning",
+    Icon: AlertTriangle,
+    className: "bg-[var(--tone-coral-soft)] text-[var(--tone-coral-ink)]",
+  },
+  info: {
+    label: "Notice",
+    Icon: Info,
+    className: "bg-[var(--tone-cobalt-soft)] text-[var(--tone-cobalt-ink)]",
+  },
+  healthy: {
+    label: "Healthy",
+    Icon: CheckCircle2,
+    className: "bg-[var(--tone-teal-soft)] text-[var(--tone-teal-ink)]",
+  },
+};
+
 export function DashboardView({
   state,
   onOpenBoard,
   onFilterByAssignee,
 }: DashboardViewProps) {
   const metrics = computeBoardMetrics(state);
+  const insights = computeFlowInsights(state);
 
   return (
     <div data-testid="dashboard-view" className="space-y-6">
@@ -130,6 +164,66 @@ export function DashboardView({
             Avg. {metrics.avgCardsPerContributor} tasks per person
           </p>
         </article>
+      </section>
+
+      <section
+        aria-labelledby="flow-insights-heading"
+        data-testid="flow-insights"
+        className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xs"
+      >
+        <h2
+          id="flow-insights-heading"
+          className="text-base font-bold text-[var(--text-primary)]"
+        >
+          Flow Insights
+        </h2>
+        <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+          Bottlenecks and workload balance detected from the live board
+        </p>
+
+        <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {insights.map((insight) => {
+            const { label, Icon, className } = INSIGHT_STYLES[insight.severity];
+            return (
+              <li
+                key={insight.id}
+                data-testid={`insight-${insight.id}`}
+                className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
+              >
+                <div className="flex items-start gap-3">
+                  <span
+                    className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${className}`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <span className="sr-only">{label}:</span>
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                      {insight.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {insight.detail}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (insight.assignee) {
+                      onFilterByAssignee(insight.assignee);
+                    } else {
+                      onOpenBoard();
+                    }
+                  }}
+                  className="inline-flex min-h-[32px] items-center gap-1 self-start rounded-full border border-[var(--border-subtle)] px-3 py-1 text-xs font-semibold text-[var(--tone-cobalt)] transition-colors hover:border-[var(--tone-cobalt)] hover:bg-[var(--tone-cobalt-soft)]"
+                >
+                  <span>{insight.actionLabel}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

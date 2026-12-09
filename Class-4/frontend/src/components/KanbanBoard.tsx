@@ -24,10 +24,14 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { BoardToolbar } from "@/components/BoardToolbar";
 import { CardDialog, type CardDialogState } from "@/components/CardDialog";
+import { ConfirmResetDialog } from "@/components/ConfirmResetDialog";
 import { DashboardView } from "@/components/DashboardView";
 import { HeaderBar, type WorkspaceView } from "@/components/HeaderBar";
 import { KanbanCard } from "@/components/KanbanCard";
 import { KanbanColumn } from "@/components/KanbanColumn";
+import { ShortcutsDialog } from "@/components/ShortcutsDialog";
+import { StandupBar } from "@/components/StandupBar";
+import { SwimlaneBoard } from "@/components/SwimlaneBoard";
 import {
   UndoSnackbar,
   type DeletedCardSnapshot,
@@ -44,7 +48,12 @@ import {
   subscribeSystemTheme,
 } from "@/lib/theme";
 import { boardReducer, findColumnByCardId } from "@/state/boardReducer";
-import type { KanbanCard as KanbanCardType, ThemeMode } from "@/types/kanban";
+import type {
+  BoardDensity,
+  BoardLayoutMode,
+  KanbanCard as KanbanCardType,
+  ThemeMode,
+} from "@/types/kanban";
 
 export function KanbanBoard() {
   const [state, dispatch] = useReducer(
@@ -70,13 +79,18 @@ export function KanbanBoard() {
   const [deletedSnapshot, setDeletedSnapshot] =
     useState<DeletedCardSnapshot | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [layoutMode, setLayoutMode] = useState<BoardLayoutMode>("columns");
+  const [density, setDensity] = useState<BoardDensity>("comfortable");
+  const [standupActive, setStandupActive] = useState(false);
+  const [speakerIndex, setSpeakerIndex] = useState(0);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
-      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) {
-        return;
-      }
-      if (dialogState || activeView !== "board") return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key !== "/" && event.key !== "?") return;
+      if (dialogState || resetOpen) return;
       const target = event.target as HTMLElement | null;
       if (
         target &&
@@ -87,12 +101,18 @@ export function KanbanBoard() {
       ) {
         return;
       }
+      if (event.key === "?") {
+        event.preventDefault();
+        setShortcutsOpen((open) => !open);
+        return;
+      }
+      if (shortcutsOpen || activeView !== "board") return;
       event.preventDefault();
       searchInputRef.current?.focus();
     }
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [activeView, dialogState]);
+  }, [activeView, dialogState, resetOpen, shortcutsOpen]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -199,6 +219,14 @@ export function KanbanBoard() {
     );
   }
 
+  function handleQuickAddCard(
+    columnId: string,
+    title: string,
+    assignee: string
+  ) {
+    handleCreateCard({ columnId, title, details: "", assignee });
+  }
+
   function handleUpdateCard(input: {
     cardId: string;
     title: string;
@@ -270,6 +298,7 @@ export function KanbanBoard() {
     setSearchQuery("");
     setSelectedAssignee("");
     setDeletedSnapshot(null);
+    setSpeakerIndex(0);
     setAnnouncement("Board reset to sample tasks.");
   }
 
@@ -286,6 +315,33 @@ export function KanbanBoard() {
     : undefined;
   const metrics = computeBoardMetrics(state);
   const assignees = getActiveAssignees(state);
+  const speakers = assignees;
+  const currentSpeakerIndex = Math.min(speakerIndex, speakers.length - 1);
+  const spotlightAssignee = standupActive
+    ? (speakers[currentSpeakerIndex] ?? null)
+    : null;
+  const speakerTaskCount = spotlightAssignee
+    ? Object.values(state.cards).filter(
+        (card) => card.assignee === spotlightAssignee
+      ).length
+    : 0;
+
+  function handleToggleStandup() {
+    const next = !standupActive;
+    setStandupActive(next);
+    setSpeakerIndex(0);
+    setAnnouncement(
+      next && speakers[0]
+        ? `Standup started. ${speakers[0]} is speaking.`
+        : "Standup ended."
+    );
+  }
+
+  function handleStepSpeaker(step: 1 | -1) {
+    const next = (currentSpeakerIndex + step + speakers.length) % speakers.length;
+    setSpeakerIndex(next);
+    setAnnouncement(`${speakers[next]} is speaking.`);
+  }
   const isFiltered = searchQuery.trim().length > 0 || selectedAssignee !== "";
   const visibleCount = Object.values(state.cards).filter((card) =>
     matchesCardFilter(card, searchQuery, selectedAssignee)
@@ -301,7 +357,8 @@ export function KanbanBoard() {
         onQuickAdd={() =>
           setDialogState({ mode: "create", column: state.columns[0] })
         }
-        onResetBoard={handleResetBoard}
+        onResetBoard={() => setResetOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
         theme={theme}
         onToggleTheme={handleToggleTheme}
       />
@@ -331,65 +388,106 @@ export function KanbanBoard() {
                   setSearchQuery("");
                   setSelectedAssignee("");
                 }}
+                layoutMode={layoutMode}
+                onLayoutChange={setLayoutMode}
+                density={density}
+                onDensityChange={setDensity}
+                standupActive={standupActive}
+                onToggleStandup={handleToggleStandup}
               />
 
-              <DndContext
-                id={dndId}
-                sensors={sensors}
-                collisionDetection={closestCorners}
-                onDragStart={handleDragStart}
-                onDragOver={handleDragOver}
-                onDragEnd={handleDragEnd}
-                onDragCancel={() => setActiveCardId(null)}
-              >
-                <div
-                  data-testid="kanban-board"
-                  className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+              {standupActive && (
+                <StandupBar
+                  speakers={speakers}
+                  speakerIndex={currentSpeakerIndex}
+                  activeSpeakerTaskCount={speakerTaskCount}
+                  onPrevSpeaker={() => handleStepSpeaker(-1)}
+                  onNextSpeaker={() => handleStepSpeaker(1)}
+                  onExit={handleToggleStandup}
+                />
+              )}
+
+              {layoutMode === "swimlanes" ? (
+                <SwimlaneBoard
+                  state={state}
+                  searchQuery={searchQuery}
+                  selectedAssignee={selectedAssignee}
+                  density={density}
+                  spotlightAssignee={spotlightAssignee}
+                  onAddCardForAssignee={(column, assignee) =>
+                    setDialogState({
+                      mode: "create",
+                      column,
+                      defaultAssignee: assignee,
+                    })
+                  }
+                  onEditCard={handleOpenEditCard}
+                  onDeleteCard={handleDeleteCard}
+                  onMoveCardToColumn={handleMoveCardToColumn}
+                />
+              ) : (
+                <DndContext
+                  id={dndId}
+                  sensors={sensors}
+                  collisionDetection={closestCorners}
+                  onDragStart={handleDragStart}
+                  onDragOver={handleDragOver}
+                  onDragEnd={handleDragEnd}
+                  onDragCancel={() => setActiveCardId(null)}
                 >
-                  {state.columns.map((column) => {
-                    const allColumnCards = column.cardIds
-                      .map((id) => state.cards[id])
-                      .filter(Boolean);
-                    const filteredCards = isFiltered
-                      ? allColumnCards.filter((card) =>
-                          matchesCardFilter(card, searchQuery, selectedAssignee)
-                        )
-                      : allColumnCards;
+                  <div
+                    data-testid="kanban-board"
+                    className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+                  >
+                    {state.columns.map((column) => {
+                      const allColumnCards = column.cardIds
+                        .map((id) => state.cards[id])
+                        .filter(Boolean);
+                      const filteredCards = isFiltered
+                        ? allColumnCards.filter((card) =>
+                            matchesCardFilter(card, searchQuery, selectedAssignee)
+                          )
+                        : allColumnCards;
 
-                    return (
-                      <KanbanColumn
-                        key={column.id}
-                        column={column}
-                        cards={filteredCards}
-                        totalColumnCount={allColumnCards.length}
-                        isFiltered={isFiltered}
-                        allColumns={state.columns}
-                        onRenameColumn={handleRenameColumn}
-                        onOpenAddCard={(col) =>
-                          setDialogState({ mode: "create", column: col })
-                        }
-                        onOpenEditCard={handleOpenEditCard}
-                        onDeleteCard={handleDeleteCard}
-                        onMoveCardToColumn={handleMoveCardToColumn}
+                      return (
+                        <KanbanColumn
+                          key={column.id}
+                          column={column}
+                          cards={filteredCards}
+                          totalColumnCount={allColumnCards.length}
+                          isFiltered={isFiltered}
+                          density={density}
+                          spotlightAssignee={spotlightAssignee}
+                          allColumns={state.columns}
+                          onRenameColumn={handleRenameColumn}
+                          onOpenAddCard={(col) =>
+                            setDialogState({ mode: "create", column: col })
+                          }
+                          onQuickAddCard={handleQuickAddCard}
+                          onOpenEditCard={handleOpenEditCard}
+                          onDeleteCard={handleDeleteCard}
+                          onMoveCardToColumn={handleMoveCardToColumn}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <DragOverlay>
+                    {activeCard && activeCardColumn ? (
+                      <KanbanCard
+                        card={activeCard}
+                        columnId={activeCardColumn.id}
+                        columns={state.columns}
+                        density={density}
+                        onEdit={() => {}}
+                        onDelete={() => {}}
+                        onMoveToColumn={() => {}}
+                        isOverlay
                       />
-                    );
-                  })}
-                </div>
-
-                <DragOverlay>
-                  {activeCard && activeCardColumn ? (
-                    <KanbanCard
-                      card={activeCard}
-                      columnId={activeCardColumn.id}
-                      columns={state.columns}
-                      onEdit={() => {}}
-                      onDelete={() => {}}
-                      onMoveToColumn={() => {}}
-                      isOverlay
-                    />
-                  ) : null}
-                </DragOverlay>
-              </DndContext>
+                    ) : null}
+                  </DragOverlay>
+                </DndContext>
+              )}
             </>
           )}
         </div>
@@ -416,9 +514,21 @@ export function KanbanBoard() {
         onUpdateCard={handleUpdateCard}
       />
 
+      <ShortcutsDialog
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+      />
+
+      <ConfirmResetDialog
+        open={resetOpen}
+        totalCards={metrics.totalCards}
+        onClose={() => setResetOpen(false)}
+        onConfirmReset={handleResetBoard}
+      />
+
       <UndoSnackbar
         deletedInfo={deletedSnapshot}
-        suppressed={dialogState !== null}
+        suppressed={dialogState !== null || shortcutsOpen || resetOpen}
         onUndo={handleUndoDelete}
         onDismiss={handleDismissSnackbar}
       />

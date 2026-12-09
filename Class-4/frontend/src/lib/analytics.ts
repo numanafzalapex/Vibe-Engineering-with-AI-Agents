@@ -1,4 +1,5 @@
-import type { BoardState, ColumnTone, KanbanCard } from "@/types/kanban";
+import { BOARD_CONFIG } from "@/config/board.config";
+import type { BoardState, ColumnTone, KanbanCard, KanbanColumn } from "@/types/kanban";
 
 export interface StageMetric {
   id: string;
@@ -26,6 +27,25 @@ export interface BoardMetrics {
   avgCardsPerContributor: number;
   stageBreakdown: StageMetric[];
   workloadByAssignee: AssigneeWorkload[];
+}
+
+export interface SwimlaneRow {
+  assignee: string;
+  total: number;
+  stages: Array<{
+    column: KanbanColumn;
+    cards: KanbanCard[];
+  }>;
+}
+
+export interface FlowInsight {
+  id: string;
+  severity: "warning" | "info" | "healthy";
+  title: string;
+  detail: string;
+  actionLabel: string;
+  actionType: "open_board" | "filter_assignee";
+  assignee?: string;
 }
 
 /** Check whether a card matches the active search query and assignee filter. */
@@ -57,6 +77,41 @@ export function getActiveAssignees(state: BoardState): string[] {
     }
   }
   return Array.from(unique).sort((a, b) => a.localeCompare(b));
+}
+
+/** Group visible cards into horizontal swimlanes per responsible person across the five columns. */
+export function groupCardsByAssignee(
+  state: BoardState,
+  searchQuery: string,
+  assigneeFilter: string
+): SwimlaneRow[] {
+  const activeAssignees = getActiveAssignees(state).filter(
+    (person) => !assigneeFilter || person === assigneeFilter
+  );
+
+  const rows: SwimlaneRow[] = [];
+
+  for (const person of activeAssignees) {
+    let total = 0;
+    const stages = state.columns.map((column) => {
+      const cards = column.cardIds
+        .map((id) => state.cards[id])
+        .filter(
+          (card): card is KanbanCard =>
+            Boolean(card) &&
+            card.assignee === person &&
+            matchesCardFilter(card, searchQuery, assigneeFilter)
+        );
+      total += cards.length;
+      return { column, cards };
+    });
+
+    if (total > 0) {
+      rows.push({ assignee: person, total, stages });
+    }
+  }
+
+  return rows;
 }
 
 /** Derive live dashboard metrics directly from current BoardState. */
@@ -126,4 +181,87 @@ export function computeBoardMetrics(state: BoardState): BoardMetrics {
     stageBreakdown,
     workloadByAssignee,
   };
+}
+
+/** Generate actionable workflow bottleneck and workload balance insights for the Dashboard Radar. */
+export function computeFlowInsights(state: BoardState): FlowInsight[] {
+  const metrics = computeBoardMetrics(state);
+  if (metrics.totalCards === 0) {
+    return [
+      {
+        id: "empty-board",
+        severity: "info",
+        title: "Board has no active tasks",
+        detail: "Add a card or reset sample data to start tracking flow health.",
+        actionLabel: "Open board",
+        actionType: "open_board",
+      },
+    ];
+  }
+
+  const insights: FlowInsight[] = [];
+  const inProgressCol = state.columns[2];
+  const reviewCol = state.columns[3];
+  const doneCol = state.columns[4];
+
+  if (
+    inProgressCol &&
+    inProgressCol.cardIds.length >= BOARD_CONFIG.wipWarningThreshold
+  ) {
+    insights.push({
+      id: "wip-overload",
+      severity: "warning",
+      title: `High WIP in ${inProgressCol.title}`,
+      detail: `${inProgressCol.cardIds.length} tasks are active concurrently (soft threshold: ${BOARD_CONFIG.wipWarningThreshold}). Finish in-flight work before pulling new items.`,
+      actionLabel: "Inspect board",
+      actionType: "open_board",
+    });
+  }
+
+  if (
+    reviewCol &&
+    doneCol &&
+    reviewCol.cardIds.length >= 2 &&
+    reviewCol.cardIds.length > doneCol.cardIds.length
+  ) {
+    insights.push({
+      id: "review-queue",
+      severity: "warning",
+      title: `${reviewCol.title} queue is growing`,
+      detail: `${reviewCol.cardIds.length} tasks await sign-off while ${doneCol.cardIds.length} are completed in ${doneCol.title}.`,
+      actionLabel: "Review stage",
+      actionType: "open_board",
+    });
+  }
+
+  const topContributor = metrics.workloadByAssignee[0];
+  if (
+    topContributor &&
+    metrics.totalCards >= 4 &&
+    topContributor.sharePercent >= 40 &&
+    topContributor.total - metrics.avgCardsPerContributor >= 1.5
+  ) {
+    insights.push({
+      id: `workload-${topContributor.assignee}`,
+      severity: "info",
+      title: `${topContributor.assignee} carries ${topContributor.sharePercent}% of tasks`,
+      detail: `${topContributor.total} of ${metrics.totalCards} cards are assigned here (team average: ${metrics.avgCardsPerContributor}). Consider rebalancing active items.`,
+      actionLabel: "Filter tasks",
+      actionType: "filter_assignee",
+      assignee: topContributor.assignee,
+    });
+  }
+
+  if (insights.length === 0) {
+    insights.push({
+      id: "healthy-flow",
+      severity: "healthy",
+      title: "Workflow balance looks healthy",
+      detail: `${metrics.completionRate}% completed with ${metrics.inProgressCount} active task${metrics.inProgressCount === 1 ? "" : "s"} in ${metrics.inProgressTitle}.`,
+      actionLabel: "Open board",
+      actionType: "open_board",
+    });
+  }
+
+  return insights;
 }

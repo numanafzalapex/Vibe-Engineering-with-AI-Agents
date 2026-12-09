@@ -4,6 +4,7 @@ import { useRef } from "react";
 import {
   BarChart3,
   Columns3,
+  Keyboard,
   LayoutGrid,
   Moon,
   Plus,
@@ -23,6 +24,7 @@ interface HeaderBarProps {
   completionRate: number;
   onQuickAdd: () => void;
   onResetBoard: () => void;
+  onOpenShortcuts: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
 }
@@ -34,6 +36,7 @@ export function HeaderBar({
   completionRate,
   onQuickAdd,
   onResetBoard,
+  onOpenShortcuts,
   theme,
   onToggleTheme,
 }: HeaderBarProps) {
@@ -172,6 +175,18 @@ export function HeaderBar({
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Reset</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenShortcuts}
+            data-testid="shortcuts-btn"
+            aria-label="Keyboard shortcuts"
+            aria-keyshortcuts="?"
+            title="Keyboard shortcuts (?)"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-pill)] hover:text-[var(--text-primary)]"
+          >
+            <Keyboard className="h-4 w-4" aria-hidden="true" />
           </button>
 
           <button
