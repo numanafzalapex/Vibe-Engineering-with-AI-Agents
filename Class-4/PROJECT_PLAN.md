@@ -164,6 +164,20 @@ Class 4/
   - [x] Dashboard shows Flow Insights with actions that open or filter the board.
   - [x] All unit tests, typecheck, lint, production build, and Playwright E2E tests pass after Phase 8 changes.
 
+### Phase 9: Glassmorphism Redesign, Accessibility & Workflow Polish
+- **Deliverables**: Blue, white, and black glass design tokens in `globals.css`; `StageStrip.tsx`; undo history in `boardReducer.ts`; updates to `KanbanBoard.tsx`, `KanbanColumn.tsx`, `KanbanCard.tsx`, `HeaderBar.tsx`; expanded unit and E2E tests.
+- **Success Criteria**:
+  - [x] Glassmorphism surfaces in blue, white, and black with readable contrast in Day and Night modes; red reserved for destructive actions and warnings.
+  - [x] Each stage has its own shade and icon; cards carry their stage color on the left edge.
+  - [x] Theme can be Day, Night, or Match system.
+  - [x] Drag announcements use card titles and positions; focus stays on the handle during keyboard drags.
+  - [x] Skip link, labelled column regions, reduced-motion support, and larger touch targets on coarse pointers.
+  - [x] Undo (`Ctrl+Z` and header button) covers moves, edits, renames, deletes, and resets; a drag is one step and a canceled drag reverts.
+  - [x] Card handle shortcuts: `E` edit, `Delete` remove, `1`-`5` move to column.
+  - [x] Collapsible columns, stage strip navigation, and column avatars that filter by person.
+  - [x] Columns scroll horizontally with snap on mobile without page overflow.
+  - [x] All unit tests, typecheck, lint, production build, and Playwright E2E tests pass after Phase 9 changes.
+
 ---
 
 ## 6. Timeline & Milestones
@@ -183,7 +197,7 @@ Class 4/
 | :--- | :--- | :--- |
 | Drag-and-drop flakiness in automated tests or React 19 hydration mismatches | Medium | Use `@dnd-kit` with pointer activation distance constraint, deterministic IDs in dummy data, and explicit `DragOverlay`; test both pointer drag and accessible move path in Playwright. |
 | Contrast loss in Day or Night mode | High | Use Material 3 tonal surface pairs validated for WCAG AA (>= 4.5:1 text, >= 3:1 UI borders/icons) and `forced-colors` fallbacks. |
-| Scope creep beyond MVP | Medium | Enforce strict adherence to `agents.md`: no persistence, no login, no search/archive, no extra card fields. |
+| Scope creep | Medium | Enforce strict adherence to `agents.md`: only the listed features, no persistence, no login, no archive, no extra card fields. |
 | PowerShell script policy blocking `npm` | Low | Invoke `npm.cmd` and `npx.cmd` in Windows automation commands; document standard `npm` commands cleanly for users. |
 
 ---

@@ -24,12 +24,6 @@ interface DashboardViewProps {
   onFilterByAssignee: (assignee: string) => void;
 }
 
-const TONE_CSS_VARS = {
-  cobalt: "var(--tone-cobalt)",
-  teal: "var(--tone-teal)",
-  coral: "var(--tone-coral)",
-} as const;
-
 const INSIGHT_STYLES: Record<
   FlowInsight["severity"],
   { label: string; Icon: typeof Info; className: string }
@@ -37,17 +31,17 @@ const INSIGHT_STYLES: Record<
   warning: {
     label: "Warning",
     Icon: AlertTriangle,
-    className: "bg-[var(--tone-coral-soft)] text-[var(--tone-coral-ink)]",
+    className: "bg-[var(--danger-soft)] text-[var(--danger)]",
   },
   info: {
     label: "Notice",
     Icon: Info,
-    className: "bg-[var(--tone-cobalt-soft)] text-[var(--tone-cobalt-ink)]",
+    className: "bg-[var(--accent-soft)] text-[var(--accent-ink)]",
   },
   healthy: {
     label: "Healthy",
     Icon: CheckCircle2,
-    className: "bg-[var(--tone-teal-soft)] text-[var(--tone-teal-ink)]",
+    className: "bg-[var(--ink-soft)] text-[var(--ink)]",
   },
 };
 
@@ -62,14 +56,14 @@ export function DashboardView({
   return (
     <div data-testid="dashboard-view" className="space-y-6">
       <section aria-label="Key delivery metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-xs">
+        <article className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
               Total Tasks
             </h2>
             <span
               aria-hidden="true"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--tone-cobalt-soft)] text-[var(--tone-cobalt-ink)]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-ink)]"
             >
               <Layers className="h-4 w-4" />
             </span>
@@ -85,14 +79,14 @@ export function DashboardView({
           </p>
         </article>
 
-        <article className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-xs">
+        <article className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
               Completion Rate
             </h2>
             <span
               aria-hidden="true"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--tone-teal-soft)] text-[var(--tone-teal-ink)]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--ink-soft)] text-[var(--ink)]"
             >
               <CheckCircle2 className="h-4 w-4" />
             </span>
@@ -109,7 +103,7 @@ export function DashboardView({
               max={100}
               value={metrics.completionRate}
               style={
-                { "--progress-fill": "var(--tone-teal)" } as React.CSSProperties
+                { "--progress-fill": "var(--ink)" } as React.CSSProperties
               }
               className="kanban-progress h-2 w-full"
             />
@@ -119,14 +113,14 @@ export function DashboardView({
           </div>
         </article>
 
-        <article className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-xs">
+        <article className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
               {metrics.inProgressTitle}
             </h2>
             <span
               aria-hidden="true"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--tone-coral-soft)] text-[var(--tone-coral-ink)]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-ink)]"
             >
               <TrendingUp className="h-4 w-4" />
             </span>
@@ -142,14 +136,14 @@ export function DashboardView({
           </p>
         </article>
 
-        <article className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-xs">
+        <article className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
               Contributors
             </h2>
             <span
               aria-hidden="true"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--tone-cobalt-soft)] text-[var(--tone-cobalt-ink)]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-ink)]"
             >
               <Users className="h-4 w-4" />
             </span>
@@ -169,7 +163,7 @@ export function DashboardView({
       <section
         aria-labelledby="flow-insights-heading"
         data-testid="flow-insights"
-        className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xs"
+        className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6"
       >
         <h2
           id="flow-insights-heading"
@@ -188,7 +182,7 @@ export function DashboardView({
               <li
                 key={insight.id}
                 data-testid={`insight-${insight.id}`}
-                className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
+                className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4"
               >
                 <div className="flex items-start gap-3">
                   <span
@@ -215,7 +209,7 @@ export function DashboardView({
                       onOpenBoard();
                     }
                   }}
-                  className="inline-flex min-h-[32px] items-center gap-1 self-start rounded-full border border-[var(--border-subtle)] px-3 py-1 text-xs font-semibold text-[var(--tone-cobalt)] transition-colors hover:border-[var(--tone-cobalt)] hover:bg-[var(--tone-cobalt-soft)]"
+                  className="inline-flex min-h-[32px] items-center gap-1 self-start rounded-full border border-[var(--border-subtle)] px-3 py-1 text-xs font-semibold text-[var(--accent)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
                 >
                   <span>{insight.actionLabel}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -229,7 +223,7 @@ export function DashboardView({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <section
           aria-labelledby="stage-distribution-heading"
-          className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xs lg:col-span-5"
+          className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 lg:col-span-5"
         >
           <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
             <div>
@@ -246,7 +240,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={onOpenBoard}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--tone-cobalt)] transition-colors hover:bg-[var(--tone-cobalt-soft)]"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft)]"
             >
               <span>Open board</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -261,7 +255,7 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={onOpenBoard}
-                    className="group w-full rounded-xl p-2 text-left transition-colors hover:bg-[var(--bg-canvas)]"
+                    className="group w-full rounded-xl p-2 text-left transition-colors hover:bg-[var(--bg-pill)]"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -269,7 +263,7 @@ export function DashboardView({
                           aria-hidden="true"
                           className={`h-2.5 w-2.5 rounded-full ${toneStyle.accentBarClass}`}
                         />
-                        <span className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--tone-cobalt)]">
+                        <span className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)]">
                           {stage.title}
                         </span>
                       </div>
@@ -283,7 +277,7 @@ export function DashboardView({
                       value={stage.count}
                       style={
                         {
-                          "--progress-fill": TONE_CSS_VARS[stage.tone],
+                          "--progress-fill": toneStyle.cssVar,
                         } as React.CSSProperties
                       }
                       className="kanban-progress mt-2 h-2 w-full"
@@ -297,7 +291,7 @@ export function DashboardView({
 
         <section
           aria-labelledby="team-workload-heading"
-          className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xs lg:col-span-7"
+          className="kanban-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 lg:col-span-7"
         >
           <div className="border-b border-[var(--border-subtle)] pb-4">
             <h2
@@ -360,7 +354,7 @@ export function DashboardView({
                         <td className="px-3 py-3 text-right font-mono text-xs text-[var(--text-secondary)] tabular-nums">
                           {entry.activeCount}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono text-xs font-semibold text-[var(--tone-teal)] tabular-nums">
+                        <td className="px-3 py-3 text-right font-mono text-xs font-semibold text-[var(--ink)] tabular-nums">
                           {entry.doneCount}
                         </td>
                         <td className="px-3 py-3 text-right font-mono text-xs font-bold text-[var(--text-primary)] tabular-nums">
@@ -371,7 +365,7 @@ export function DashboardView({
                             type="button"
                             onClick={() => onFilterByAssignee(entry.assignee)}
                             data-testid={`dashboard-filter-${entry.assignee}`}
-                            className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[var(--border-subtle)] px-3 py-1 text-xs font-semibold text-[var(--tone-cobalt)] transition-colors hover:border-[var(--tone-cobalt)] hover:bg-[var(--tone-cobalt-soft)]"
+                            className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[var(--border-subtle)] px-3 py-1 text-xs font-semibold text-[var(--accent)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
                           >
                             <span>View tasks</span>
                           </button>

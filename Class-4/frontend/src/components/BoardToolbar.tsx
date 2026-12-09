@@ -40,7 +40,7 @@ function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5"
+      className="inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] p-0.5"
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -53,7 +53,7 @@ function Segmented<T extends string>({
             data-testid={`${label.toLowerCase()}-${option.value}`}
             className={`min-h-[30px] rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
               active
-                ? "bg-[var(--tone-cobalt)] text-[var(--on-accent)]"
+                ? "bg-[var(--accent)] text-[var(--on-accent)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
@@ -88,7 +88,7 @@ export function BoardToolbar({
   return (
     <search
       aria-label="Filter board tasks"
-      className="kanban-surface mb-5 flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-header)] p-3.5 shadow-xs"
+      className="kanban-surface mb-5 flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-header)] p-3.5"
     >
       <div className="flex flex-1 flex-wrap items-center gap-3">
         <div className="relative min-w-[230px] flex-1 sm:max-w-sm">
@@ -107,7 +107,7 @@ export function BoardToolbar({
             onChange={(e) => onSearchChange(e.target.value)}
             data-testid="board-search-input"
             placeholder="Search tasks, details, or people (/)"
-            className="min-h-[40px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2 pr-9 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--tone-cobalt)]"
+            className="min-h-[40px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] py-2 pr-9 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
           />
           {searchQuery && (
             <button
@@ -133,8 +133,8 @@ export function BoardToolbar({
             data-testid="filter-assignee-all"
             className={`inline-flex min-h-[34px] items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
               selectedAssignee === ""
-                ? "border-[var(--tone-cobalt)] bg-[var(--tone-cobalt)] text-[var(--on-accent)]"
-                : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             }`}
           >
             All
@@ -151,8 +151,8 @@ export function BoardToolbar({
                 data-testid={`filter-assignee-${person}`}
                 className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
                   active
-                    ? "border-[var(--tone-teal)] bg-[var(--tone-teal)] text-[var(--on-accent)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--on-ink)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <span
@@ -199,8 +199,8 @@ export function BoardToolbar({
             data-testid="standup-toggle"
             className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 font-semibold transition-colors ${
               standupActive
-                ? "border-[var(--tone-coral)] bg-[var(--tone-coral-soft)] text-[var(--tone-coral-ink)]"
-                : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             }`}
           >
             <Mic className="h-3.5 w-3.5" aria-hidden="true" />

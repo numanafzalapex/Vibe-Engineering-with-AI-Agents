@@ -4,10 +4,10 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useReducer,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import {
   DndContext,
@@ -15,11 +15,16 @@ import {
   KeyboardSensor,
   PointerSensor,
   closestCorners,
+  pointerWithin,
+  rectIntersection,
   useSensor,
   useSensors,
+  type Announcements,
+  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
+  type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { BoardToolbar } from "@/components/BoardToolbar";
@@ -30,47 +35,117 @@ import { HeaderBar, type WorkspaceView } from "@/components/HeaderBar";
 import { KanbanCard } from "@/components/KanbanCard";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
+import { StageStrip } from "@/components/StageStrip";
 import { StandupBar } from "@/components/StandupBar";
 import { SwimlaneBoard } from "@/components/SwimlaneBoard";
 import {
   UndoSnackbar,
   type DeletedCardSnapshot,
 } from "@/components/UndoSnackbar";
-import { createInitialBoardState } from "@/config/board.config";
+import { THEME_OPTIONS } from "@/config/theme.config";
 import {
   computeBoardMetrics,
   getActiveAssignees,
   matchesCardFilter,
 } from "@/lib/analytics";
+import { applyColorSchemeMeta } from "@/lib/theme";
 import {
-  applyColorSchemeMeta,
-  getSystemTheme,
-  subscribeSystemTheme,
-} from "@/lib/theme";
-import { boardReducer, findColumnByCardId } from "@/state/boardReducer";
+  createInitialHistory,
+  findColumnByCardId,
+  historyReducer,
+} from "@/state/boardReducer";
 import type {
   BoardDensity,
   BoardLayoutMode,
+  BoardState,
   KanbanCard as KanbanCardType,
-  ThemeMode,
+  ThemePreference,
 } from "@/types/kanban";
 
+function isTypingTarget(target: EventTarget | null) {
+  const el = target as HTMLElement | null;
+  return (
+    !!el &&
+    (el.tagName === "INPUT" ||
+      el.tagName === "TEXTAREA" ||
+      el.tagName === "SELECT" ||
+      el.isContentEditable)
+  );
+}
+
+/** Scroll only near the very edge so the page does not drift away from the pointer. */
+const AUTO_SCROLL = { threshold: { x: 0.15, y: 0.1 } };
+
+const SCREEN_READER_INSTRUCTIONS = {
+  draggable:
+    "To pick up a card, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop, and Escape to cancel. Press E to edit, Delete to remove, or a column number to move it.",
+};
+
+/**
+ * Target what is under the pointer, else the column the dragged card overlaps most.
+ * Column rects do not shift as cards move, so a card cannot ping-pong between columns.
+ * Keyboard drags have no pointer and use the closest corners.
+ */
+const collisionDetection: CollisionDetection = (args) => {
+  if (!args.pointerCoordinates) return closestCorners(args);
+  const hits = pointerWithin(args);
+  if (hits.length > 0) return hits;
+  return rectIntersection({
+    ...args,
+    droppableContainers: args.droppableContainers.filter(
+      (container) => container.data.current?.type === "column"
+    ),
+  });
+};
+
+function resolveDropTarget(board: BoardState, overId: string) {
+  const directColumn = board.columns.find((col) => col.id === overId);
+  if (directColumn) {
+    return { column: directColumn, index: directColumn.cardIds.length };
+  }
+  const cardColumn = findColumnByCardId(board, overId);
+  if (!cardColumn) return null;
+  return { column: cardColumn, index: cardColumn.cardIds.indexOf(overId) };
+}
+
+/** Preview action for moving the active card to the target's column, when that differs. */
+function crossColumnPreview(board: BoardState, activeId: string, overId: string) {
+  const sourceColumn = findColumnByCardId(board, activeId);
+  const target = resolveDropTarget(board, overId);
+  if (!sourceColumn || !target || sourceColumn.id === target.column.id) return null;
+  return {
+    type: "PREVIEW_MOVE" as const,
+    cardId: activeId,
+    targetColumnId: target.column.id,
+    targetIndex: target.index,
+  };
+}
+
+function describeDropTarget(board: BoardState, overId: UniqueIdentifier) {
+  const target = resolveDropTarget(board, String(overId));
+  if (!target) return "the board";
+  const total = target.column.cardIds.length;
+  return target.index >= total
+    ? `the end of ${target.column.title}`
+    : `${target.column.title}, position ${target.index + 1} of ${total}`;
+}
+
 export function KanbanBoard() {
-  const [state, dispatch] = useReducer(
-    boardReducer,
+  const [history, dispatch] = useReducer(
+    historyReducer,
     undefined,
-    createInitialBoardState
+    createInitialHistory
   );
-  const systemTheme = useSyncExternalStore(
-    subscribeSystemTheme,
-    getSystemTheme,
-    (): ThemeMode => "light"
-  );
-  const [themeOverride, setThemeOverride] = useState<ThemeMode | null>(null);
-  const theme = themeOverride ?? systemTheme;
+  const state = history.present;
+  const canUndo = history.past.length > 0;
   const dndId = useId();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const dragSnapshotRef = useRef<BoardState | null>(null);
+  const movedThisFrameRef = useRef(false);
+  const pendingOverRef = useRef<string | null>(null);
 
+  const [themePreference, setThemePreference] =
+    useState<ThemePreference>("system");
   const [activeView, setActiveView] = useState<WorkspaceView>("board");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedAssignee, setSelectedAssignee] = useState("");
@@ -86,119 +161,144 @@ export function KanbanBoard() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
 
+  const handleUndo = useCallback(() => {
+    dispatch({ type: "UNDO" });
+    setDeletedSnapshot(null);
+    setAnnouncement("Undid last change.");
+  }, []);
+
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key !== "/" && event.key !== "?") return;
-      if (dialogState || resetOpen) return;
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
+      if (dialogState || resetOpen || isTypingTarget(event.target)) return;
+
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === "z") {
+        if (shortcutsOpen || !canUndo) return;
+        event.preventDefault();
+        handleUndo();
         return;
       }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
       if (event.key === "?") {
         event.preventDefault();
         setShortcutsOpen((open) => !open);
-        return;
+      } else if (event.key === "/" && !shortcutsOpen && activeView === "board") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
       }
-      if (shortcutsOpen || activeView !== "board") return;
-      event.preventDefault();
-      searchInputRef.current?.focus();
     }
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [activeView, dialogState, resetOpen, shortcutsOpen]);
+  }, [activeView, canUndo, dialogState, handleUndo, resetOpen, shortcutsOpen]);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 6 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  function handleToggleTheme() {
-    const next: ThemeMode = theme === "light" ? "dark" : "light";
-    setThemeOverride(next);
-    applyColorSchemeMeta(next);
-    setAnnouncement(`Switched to ${next === "dark" ? "Night" : "Day"} mode.`);
+  function handleSelectTheme(preference: ThemePreference) {
+    setThemePreference(preference);
+    applyColorSchemeMeta(preference);
+    const label = THEME_OPTIONS.find((o) => o.value === preference)?.label;
+    setAnnouncement(`Theme set to ${label}.`);
   }
 
-  function resolveTargetColumnAndIndex(overId: string) {
-    const directColumn = state.columns.find((col) => col.id === overId);
-    if (directColumn) {
-      return {
-        column: directColumn,
-        index: directColumn.cardIds.length,
-      };
-    }
+  // Announcements must stay referentially stable; read the latest board via a ref.
+  const latestStateRef = useRef(state);
+  useEffect(() => {
+    latestStateRef.current = state;
+  });
 
-    const cardColumn = findColumnByCardId(state, overId);
-    if (!cardColumn) return null;
-
+  const announcements = useMemo<Announcements>(() => {
+    const title = (id: UniqueIdentifier) =>
+      latestStateRef.current.cards[String(id)]?.title ?? "card";
+    const where = (id: UniqueIdentifier) => describeDropTarget(latestStateRef.current, id);
     return {
-      column: cardColumn,
-      index: cardColumn.cardIds.indexOf(overId),
+      onDragStart: ({ active }) =>
+        `Picked up ${title(active.id)}. Use the arrow keys to move, Space to drop, Escape to cancel.`,
+      onDragOver: ({ active, over }) =>
+        over
+          ? `${title(active.id)} is over ${where(over.id)}.`
+          : `${title(active.id)} is no longer over a column.`,
+      onDragEnd: ({ active, over }) =>
+        over
+          ? `Dropped ${title(active.id)} in ${where(over.id)}.`
+          : `${title(active.id)} was dropped outside the board. Move canceled.`,
+      onDragCancel: ({ active }) =>
+        `Move canceled. ${title(active.id)} returned to its original position.`,
     };
-  }
+  }, []);
+
+  // At most one cross-column move per frame: layout settles before the next collision
+  // check, and a target skipped meanwhile is applied on the next frame.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      movedThisFrameRef.current = false;
+      const pendingOverId = pendingOverRef.current;
+      pendingOverRef.current = null;
+      if (!pendingOverId || !activeCardId) return;
+      const action = crossColumnPreview(state, activeCardId, pendingOverId);
+      if (action) {
+        movedThisFrameRef.current = true;
+        dispatch(action);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [state, activeCardId]);
+
+  const accessibility = useMemo(
+    () => ({ announcements, screenReaderInstructions: SCREEN_READER_INSTRUCTIONS }),
+    [announcements]
+  );
 
   function handleDragStart(event: DragStartEvent) {
+    dragSnapshotRef.current = state;
     setActiveCardId(String(event.active.id));
   }
 
-  function handleDragOver(event: DragOverEvent) {
-    const { active, over } = event;
-    if (!over) return;
-
-    const activeId = String(active.id);
-    const overId = String(over.id);
-    if (activeId === overId) return;
-
-    const sourceColumn = findColumnByCardId(state, activeId);
-    const target = resolveTargetColumnAndIndex(overId);
-    if (!sourceColumn || !target) return;
-
-    if (sourceColumn.id !== target.column.id) {
-      dispatch({
-        type: "MOVE_CARD",
-        cardId: activeId,
-        targetColumnId: target.column.id,
-        targetIndex: target.index,
-      });
+  function handleDragOver({ active, over }: DragOverEvent) {
+    if (!over || active.id === over.id) return;
+    if (movedThisFrameRef.current) {
+      pendingOverRef.current = String(over.id);
+      return;
+    }
+    const action = crossColumnPreview(state, String(active.id), String(over.id));
+    if (action) {
+      movedThisFrameRef.current = true;
+      dispatch(action);
     }
   }
 
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    const snapshot = dragSnapshotRef.current;
+    dragSnapshotRef.current = null;
+    pendingOverRef.current = null;
     setActiveCardId(null);
-    if (!over) return;
+    if (!snapshot) return;
+    if (!over) {
+      dispatch({ type: "REVERT_TO", snapshot });
+      return;
+    }
 
-    const activeId = String(active.id);
-    const overId = String(over.id);
-
-    const sourceColumn = findColumnByCardId(state, activeId);
-    const target = resolveTargetColumnAndIndex(overId);
-    if (!sourceColumn || !target) return;
-
-    if (sourceColumn.id === target.column.id && activeId !== overId) {
+    const target = resolveDropTarget(state, String(over.id));
+    if (target && active.id !== over.id) {
       dispatch({
-        type: "MOVE_CARD",
-        cardId: activeId,
+        type: "PREVIEW_MOVE",
+        cardId: String(active.id),
         targetColumnId: target.column.id,
         targetIndex: target.index,
       });
     }
+    dispatch({ type: "COMMIT_SNAPSHOT", snapshot });
+  }
 
-    const card = state.cards[activeId];
-    if (card) {
-      setAnnouncement(`Moved ${card.title} to ${target.column.title}.`);
+  function handleDragCancel() {
+    if (dragSnapshotRef.current) {
+      dispatch({ type: "REVERT_TO", snapshot: dragSnapshotRef.current });
     }
+    dragSnapshotRef.current = null;
+    pendingOverRef.current = null;
+    setActiveCardId(null);
   }
 
   function handleRenameColumn(columnId: string, title: string) {
@@ -214,16 +314,10 @@ export function KanbanBoard() {
   }) {
     dispatch({ type: "ADD_CARD", ...input });
     const col = state.columns.find((c) => c.id === input.columnId);
-    setAnnouncement(
-      `Added ${input.title.trim()} to ${col ? col.title : "column"}.`
-    );
+    setAnnouncement(`Added ${input.title.trim()} to ${col ? col.title : "column"}.`);
   }
 
-  function handleQuickAddCard(
-    columnId: string,
-    title: string,
-    assignee: string
-  ) {
+  function handleQuickAddCard(columnId: string, title: string, assignee: string) {
     handleCreateCard({ columnId, title, details: "", assignee });
   }
 
@@ -239,23 +333,18 @@ export function KanbanBoard() {
 
   function handleOpenEditCard(card: KanbanCardType, columnId: string) {
     const col = state.columns.find((c) => c.id === columnId);
-    setDialogState({
-      mode: "edit",
-      card,
-      columnTitle: col ? col.title : "Board",
-    });
+    setDialogState({ mode: "edit", card, columnTitle: col ? col.title : "Board" });
   }
 
   function handleDeleteCard(cardId: string) {
     const card = state.cards[cardId];
     const sourceCol = findColumnByCardId(state, cardId);
     if (card && sourceCol) {
-      const index = sourceCol.cardIds.indexOf(cardId);
       setDeletedSnapshot({
         card,
         columnId: sourceCol.id,
         columnTitle: sourceCol.title,
-        index,
+        index: sourceCol.cardIds.indexOf(cardId),
       });
       setAnnouncement(`Deleted ${card.title}. Undo available.`);
     }
@@ -276,18 +365,12 @@ export function KanbanBoard() {
     setDeletedSnapshot(null);
   }
 
-  const handleDismissSnackbar = useCallback(() => {
-    setDeletedSnapshot(null);
-  }, []);
+  const handleDismissSnackbar = useCallback(() => setDeletedSnapshot(null), []);
 
   function handleMoveCardToColumn(cardId: string, targetColumnId: string) {
     const card = state.cards[cardId];
     const targetCol = state.columns.find((c) => c.id === targetColumnId);
-    dispatch({
-      type: "MOVE_CARD",
-      cardId,
-      targetColumnId,
-    });
+    dispatch({ type: "MOVE_CARD", cardId, targetColumnId });
     if (card && targetCol) {
       setAnnouncement(`Moved ${card.title} to ${targetCol.title}.`);
     }
@@ -299,14 +382,20 @@ export function KanbanBoard() {
     setSelectedAssignee("");
     setDeletedSnapshot(null);
     setSpeakerIndex(0);
-    setAnnouncement("Board reset to sample tasks.");
+    setAnnouncement("Board reset to sample tasks. Press Control Z to undo.");
+  }
+
+  function handleSelectAssignee(assignee: string) {
+    setSelectedAssignee(assignee);
+    setAnnouncement(
+      assignee ? `Filtered board to tasks assigned to ${assignee}.` : "Showing all people."
+    );
   }
 
   function handleFilterFromDashboard(assignee: string) {
     setSearchQuery("");
-    setSelectedAssignee(assignee);
     setActiveView("board");
-    setAnnouncement(`Filtered board to tasks assigned to ${assignee}.`);
+    handleSelectAssignee(assignee);
   }
 
   const activeCard = activeCardId ? state.cards[activeCardId] : null;
@@ -321,19 +410,19 @@ export function KanbanBoard() {
     ? (speakers[currentSpeakerIndex] ?? null)
     : null;
   const speakerTaskCount = spotlightAssignee
-    ? Object.values(state.cards).filter(
-        (card) => card.assignee === spotlightAssignee
-      ).length
+    ? Object.values(state.cards).filter((card) => card.assignee === spotlightAssignee).length
     : 0;
+  const isFiltered = searchQuery.trim().length > 0 || selectedAssignee !== "";
+  const visibleCount = Object.values(state.cards).filter((card) =>
+    matchesCardFilter(card, searchQuery, selectedAssignee)
+  ).length;
 
   function handleToggleStandup() {
     const next = !standupActive;
     setStandupActive(next);
     setSpeakerIndex(0);
     setAnnouncement(
-      next && speakers[0]
-        ? `Standup started. ${speakers[0]} is speaking.`
-        : "Standup ended."
+      next && speakers[0] ? `Standup started. ${speakers[0]} is speaking.` : "Standup ended."
     );
   }
 
@@ -342,37 +431,40 @@ export function KanbanBoard() {
     setSpeakerIndex(next);
     setAnnouncement(`${speakers[next]} is speaking.`);
   }
-  const isFiltered = searchQuery.trim().length > 0 || selectedAssignee !== "";
-  const visibleCount = Object.values(state.cards).filter((card) =>
-    matchesCardFilter(card, searchQuery, selectedAssignee)
-  ).length;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)]">
+    <div className="flex min-h-screen flex-col">
+      <a
+        href="#main-content"
+        className="sr-only z-50 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)] focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to board
+      </a>
+
       <HeaderBar
         activeView={activeView}
         onSelectView={setActiveView}
         totalCards={metrics.totalCards}
         completionRate={metrics.completionRate}
-        onQuickAdd={() =>
-          setDialogState({ mode: "create", column: state.columns[0] })
-        }
+        onQuickAdd={() => setDialogState({ mode: "create", column: state.columns[0] })}
         onResetBoard={() => setResetOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
+        canUndo={canUndo}
+        onUndo={handleUndo}
+        themePreference={themePreference}
+        onSelectTheme={handleSelectTheme}
       />
 
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8"
+      >
         <div className="sr-only" aria-live="polite" aria-atomic="true">
           {announcement}
         </div>
 
-        <div
-          role="tabpanel"
-          aria-labelledby="tab-board"
-          hidden={activeView !== "board"}
-        >
+        <div role="tabpanel" aria-labelledby="tab-board" hidden={activeView !== "board"}>
           {activeView === "board" && (
             <>
               <BoardToolbar
@@ -381,7 +473,7 @@ export function KanbanBoard() {
                 onSearchChange={setSearchQuery}
                 assignees={assignees}
                 selectedAssignee={selectedAssignee}
-                onSelectAssignee={setSelectedAssignee}
+                onSelectAssignee={handleSelectAssignee}
                 visibleCount={visibleCount}
                 totalCount={metrics.totalCards}
                 onClearFilters={() => {
@@ -415,78 +507,84 @@ export function KanbanBoard() {
                   density={density}
                   spotlightAssignee={spotlightAssignee}
                   onAddCardForAssignee={(column, assignee) =>
-                    setDialogState({
-                      mode: "create",
-                      column,
-                      defaultAssignee: assignee,
-                    })
+                    setDialogState({ mode: "create", column, defaultAssignee: assignee })
                   }
                   onEditCard={handleOpenEditCard}
                   onDeleteCard={handleDeleteCard}
                   onMoveCardToColumn={handleMoveCardToColumn}
                 />
               ) : (
-                <DndContext
-                  id={dndId}
-                  sensors={sensors}
-                  collisionDetection={closestCorners}
-                  onDragStart={handleDragStart}
-                  onDragOver={handleDragOver}
-                  onDragEnd={handleDragEnd}
-                  onDragCancel={() => setActiveCardId(null)}
-                >
-                  <div
-                    data-testid="kanban-board"
-                    className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+                <>
+                  <StageStrip columns={state.columns} totalCards={metrics.totalCards} />
+
+                  <DndContext
+                    id={dndId}
+                    sensors={sensors}
+                    collisionDetection={collisionDetection}
+                    autoScroll={AUTO_SCROLL}
+                    accessibility={accessibility}
+                    onDragStart={handleDragStart}
+                    onDragOver={handleDragOver}
+                    onDragEnd={handleDragEnd}
+                    onDragCancel={handleDragCancel}
                   >
-                    {state.columns.map((column) => {
-                      const allColumnCards = column.cardIds
-                        .map((id) => state.cards[id])
-                        .filter(Boolean);
-                      const filteredCards = isFiltered
-                        ? allColumnCards.filter((card) =>
-                            matchesCardFilter(card, searchQuery, selectedAssignee)
-                          )
-                        : allColumnCards;
+                    <div
+                      data-testid="kanban-board"
+                      className="-mx-4 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto scroll-px-4 px-4 pb-3 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3 xl:flex"
+                    >
+                      {state.columns.map((column) => {
+                        const allColumnCards = column.cardIds
+                          .map((id) => state.cards[id])
+                          .filter(Boolean);
+                        const filteredCards = isFiltered
+                          ? allColumnCards.filter((card) =>
+                              matchesCardFilter(card, searchQuery, selectedAssignee)
+                            )
+                          : allColumnCards;
+                        const columnAssignees = [
+                          ...new Set(allColumnCards.map((card) => card.assignee)),
+                        ];
 
-                      return (
-                        <KanbanColumn
-                          key={column.id}
-                          column={column}
-                          cards={filteredCards}
-                          totalColumnCount={allColumnCards.length}
-                          isFiltered={isFiltered}
+                        return (
+                          <KanbanColumn
+                            key={column.id}
+                            column={column}
+                            cards={filteredCards}
+                            totalColumnCount={allColumnCards.length}
+                            columnAssignees={columnAssignees}
+                            selectedAssignee={selectedAssignee}
+                            isFiltered={isFiltered}
+                            density={density}
+                            spotlightAssignee={spotlightAssignee}
+                            allColumns={state.columns}
+                            onRenameColumn={handleRenameColumn}
+                            onOpenAddCard={(col) => setDialogState({ mode: "create", column: col })}
+                            onQuickAddCard={handleQuickAddCard}
+                            onSelectAssignee={handleSelectAssignee}
+                            onOpenEditCard={handleOpenEditCard}
+                            onDeleteCard={handleDeleteCard}
+                            onMoveCardToColumn={handleMoveCardToColumn}
+                          />
+                        );
+                      })}
+                    </div>
+
+                    <DragOverlay>
+                      {activeCard && activeCardColumn ? (
+                        <KanbanCard
+                          card={activeCard}
+                          columnId={activeCardColumn.id}
+                          columns={state.columns}
                           density={density}
-                          spotlightAssignee={spotlightAssignee}
-                          allColumns={state.columns}
-                          onRenameColumn={handleRenameColumn}
-                          onOpenAddCard={(col) =>
-                            setDialogState({ mode: "create", column: col })
-                          }
-                          onQuickAddCard={handleQuickAddCard}
-                          onOpenEditCard={handleOpenEditCard}
-                          onDeleteCard={handleDeleteCard}
-                          onMoveCardToColumn={handleMoveCardToColumn}
+                          onEdit={() => {}}
+                          onDelete={() => {}}
+                          onMoveToColumn={() => {}}
+                          isOverlay
                         />
-                      );
-                    })}
-                  </div>
-
-                  <DragOverlay>
-                    {activeCard && activeCardColumn ? (
-                      <KanbanCard
-                        card={activeCard}
-                        columnId={activeCardColumn.id}
-                        columns={state.columns}
-                        density={density}
-                        onEdit={() => {}}
-                        onDelete={() => {}}
-                        onMoveToColumn={() => {}}
-                        isOverlay
-                      />
-                    ) : null}
-                  </DragOverlay>
-                </DndContext>
+                      ) : null}
+                    </DragOverlay>
+                  </DndContext>
+                </>
               )}
             </>
           )}
@@ -514,10 +612,7 @@ export function KanbanBoard() {
         onUpdateCard={handleUpdateCard}
       />
 
-      <ShortcutsDialog
-        open={shortcutsOpen}
-        onClose={() => setShortcutsOpen(false)}
-      />
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
       <ConfirmResetDialog
         open={resetOpen}

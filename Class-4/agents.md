@@ -1,13 +1,15 @@
 # Kanban project
 
 ## Business requirements
-- An MVP of a Kanban-style project-management web app.
-- One board only. Five fixed columns that can be renamed.
-- Each card has a title and details only.
-- Drag-and-drop to move cards between columns.
-- Add a card; delete a card. Nothing more — no archive, no search.
+- A Kanban-style project-management web app.
+- One board only. Five fixed columns that can be renamed and collapsed.
+- Each card has a title, details, and a responsible person only.
+- Drag-and-drop to move cards between columns, plus keyboard and a move-to-column control.
+- Add, edit, and delete cards. Undo for any change. No archive.
+- Search and filter cards by text or responsible person.
+- Views: Columns or per-person Swimlanes, Comfortable or Compact density, and a Dashboard with metrics and flow insights.
+- Standup mode: step through each person with a timer and highlight their cards.
 - Priority: a slick, professional, gorgeous UI. Open with dummy data.
-- Cards should have a person as well who is responsible for that task.
 
 ## Technical details
 - A Next.js app in a subdirectory called frontend.
@@ -16,19 +18,26 @@
 - Professional and simple UI with modern style and features that are available in any other professional tool.
 
 ## Color scheme
-- UI should be vibrant having 2 3 colors in contrast.
-- Day and night both modes should be available.
-- Use Professional Colors only.
+- Glassmorphism style: frosted, translucent surfaces over a soft blue glow.
+- Colors: blue, white, and black, in standard combinations. Blue is the single accent.
+- Red only for destructive actions and warnings.
+- Each stage has its own blue-to-black shade plus an icon; never rely on color alone.
+- Day, Night, and Match system modes.
+
+## Accessibility
+- WCAG AA contrast in both modes, including on glass surfaces.
+- Full keyboard support, visible focus, and screen reader announcements that use card titles.
+- Respect reduced motion. Touch targets large enough on touch screens.
 
 ## Strategy
 - Write a plan with success criteria for each phase, to be checked off.
 - Scaffold, then rigorous unit testing, then execute the plan.
 - Extensive integration testing with Playwright; fix defects.
-- Only complete when the MVP is finished and tested, server running.
+- Only complete when the app is finished and tested, server running.
 
 ## Coding standards
 - Latest, idiomatic library versions as of today.
 - Keep it simple; never over-engineer; always simplify.
-- No unnecessary defensive programming. No extra features.
+- No unnecessary defensive programming. No features beyond those listed here.
 - Be concise. Short READMEs. IMPORTANT: no emojis, ever.
 - Follow the latest and best practices in coding web app.

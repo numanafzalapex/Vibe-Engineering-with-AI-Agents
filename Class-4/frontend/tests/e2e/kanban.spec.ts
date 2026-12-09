@@ -233,7 +233,7 @@ test.describe("Kanban Project E2E", () => {
     await expect(page.getByTestId("card-card-6")).toBeVisible();
   });
 
-  test("supports quick-add, board reset, Day/Night mode toggle, and reload reset", async ({
+  test("supports quick-add, board reset, Day/Night/System theme, and reload reset", async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: "light" });
@@ -268,27 +268,19 @@ test.describe("Kanban Project E2E", () => {
       (el) => getComputedStyle(el).backgroundColor
     );
 
-    const toggle = page.getByTestId("theme-toggle");
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    const meta = page.locator('meta[name="color-scheme"]');
+    await expect(page.getByTestId("theme-system")).toHaveAttribute("aria-pressed", "true");
 
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute(
-      "content",
-      "dark"
-    );
-
-    const nightBg = await body.evaluate(
-      (el) => getComputedStyle(el).backgroundColor
-    );
+    await page.getByTestId("theme-dark").click();
+    await expect(page.getByTestId("theme-dark")).toHaveAttribute("aria-pressed", "true");
+    await expect(meta).toHaveAttribute("content", "dark");
+    const nightBg = await body.evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(nightBg).not.toBe(dayBg);
 
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute(
-      "content",
-      "light"
-    );
+    await page.getByTestId("theme-light").click();
+    await expect(meta).toHaveAttribute("content", "light");
+    await page.getByTestId("theme-system").click();
+    await expect(meta).toHaveAttribute("content", "light dark");
 
     // Reload resets ephemeral state
     await page.getByTestId("delete-card-card-1").click();
@@ -484,5 +476,123 @@ test.describe("Kanban Project E2E", () => {
       "aria-selected",
       "true"
     );
+  });
+
+  test("undoes moves, renames, and resets with the header button and Ctrl+Z", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const undo = page.getByTestId("undo-btn");
+    await expect(undo).toBeDisabled();
+
+    await dragCardToColumn(page, "card-card-1", "dropzone-col-done");
+    await expect(page.getByTestId("column-col-done").getByTestId("card-card-1")).toBeVisible();
+    await undo.click();
+    await expect(page.getByTestId("column-col-backlog").getByTestId("card-card-1")).toBeVisible();
+    await expect(undo).toBeDisabled();
+
+    await page.getByTestId("rename-btn-col-todo").click();
+    await page.getByTestId("rename-input-col-todo").fill("Up Next");
+    await page.getByTestId("rename-input-col-todo").press("Enter");
+    await expect(page.getByRole("heading", { level: 2, name: "Up Next" })).toBeVisible();
+
+    await page.getByTestId("reset-board-btn").click();
+    await page.getByTestId("confirm-reset-btn").click();
+    await expect(page.getByRole("heading", { level: 2, name: "Ready" })).toBeVisible();
+
+    await page.locator("body").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Control+z");
+    await expect(page.getByRole("heading", { level: 2, name: "Up Next" })).toBeVisible();
+    await page.keyboard.press("Control+z");
+    await expect(page.getByRole("heading", { level: 2, name: "Ready" })).toBeVisible();
+  });
+
+  test("operates cards from the keyboard with shortcuts and spoken drag feedback", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const grip = page.getByTestId("grip-card-1");
+    await grip.focus();
+    await page.keyboard.press("5");
+    await expect(page.getByTestId("column-col-done").getByTestId("card-card-1")).toBeVisible();
+    await expect(page.getByTestId("grip-card-1")).toBeFocused();
+
+    await page.keyboard.press("e");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByLabel(/Title/i)).toHaveValue("Define telemetry schema");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    // Keyboard drag announces card titles, not internal ids
+    await page.getByTestId("grip-card-3").focus();
+    await page.keyboard.press("Space");
+    const liveRegions = page.locator('[id^="DndLiveRegion"]');
+    await expect(liveRegions).toContainText("Build billing summary view is over Ready");
+    await expect(liveRegions).not.toContainText("card-3");
+    // dnd-kit attaches its key listener a tick after pick-up; retry the cancel key
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await expect(liveRegions).toContainText("Move canceled", { timeout: 300 });
+    }).toPass();
+    await expect(page.getByTestId("column-col-todo").getByTestId("card-card-3")).toBeVisible();
+
+    await page.getByTestId("grip-card-3").focus();
+    await page.keyboard.press("Delete");
+    await expect(page.getByTestId("card-card-3")).toHaveCount(0);
+    await expect(page.getByTestId("undo-snackbar")).toBeVisible();
+  });
+
+  test("collapses columns, jumps via the stage strip, and filters from column avatars", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const strip = page.getByTestId("stage-strip");
+    await expect(strip).toBeVisible();
+    await expect(page.getByTestId("stage-segment-col-backlog")).toHaveAttribute(
+      "aria-label",
+      "Backlog: 2 tasks, 25%. Jump to column"
+    );
+    await page.getByTestId("stage-segment-col-review").click();
+    await expect(page.getByTestId("column-col-review")).toBeFocused();
+
+    const collapse = page.getByTestId("collapse-btn-col-backlog");
+    await collapse.click();
+    await expect(collapse).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("card-card-1")).toBeHidden();
+    await expect(page.getByTestId("count-col-backlog")).toHaveText("2");
+    await collapse.click();
+    await expect(page.getByTestId("card-card-1")).toBeVisible();
+
+    await page
+      .getByTestId("column-col-progress")
+      .getByRole("button", { name: "Filter board to Amina Tariq" })
+      .click();
+    await expect(page.getByTestId("filter-summary")).toHaveText("Showing 2 of 8 tasks");
+    await expect(page.getByTestId("filter-assignee-Amina Tariq")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
+
+  test("offers a skip link and scrolls columns horizontally on mobile", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Skip to board" });
+    await expect(skip).toBeFocused();
+    await skip.press("Enter");
+    await expect(page.locator("#main-content")).toBeFocused();
+
+    const board = page.getByTestId("kanban-board");
+    const scrolls = await board.evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(scrolls).toBe(true);
+
+    await page.getByTestId("stage-segment-col-done").click();
+    await expect(page.getByTestId("column-col-done")).toBeInViewport();
   });
 });

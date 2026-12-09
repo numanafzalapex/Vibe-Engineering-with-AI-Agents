@@ -1,125 +1,60 @@
 @import "tailwindcss";
 
+/*
+ * Glassmorphism design tokens: blue accent, white and black (ink) surfaces.
+ * light-dark() follows color-scheme, which the theme switcher sets via <meta name="color-scheme">.
+ */
 :root {
   color-scheme: light dark;
 
-  /* Light/Dark fallback tokens (used by browsers without light-dark() support) */
-  --bg-canvas: #f3f6fc;
-  --bg-header: #ffffff;
-  --bg-column: #e8eef7;
-  --bg-card: #ffffff;
-  --bg-card-hover: #f8faff;
-  --bg-input: #ffffff;
-  --bg-pill: #e2e8f0;
+  --bg-canvas: light-dark(#eef3fb, #04060b);
+  --glow-1: light-dark(rgb(59 130 246 / 0.32), rgb(37 99 235 / 0.45));
+  --glow-2: light-dark(rgb(147 197 253 / 0.55), rgb(30 64 175 / 0.42));
+  --glow-3: light-dark(rgb(255 255 255 / 0.95), rgb(56 189 248 / 0.16));
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --on-accent: #ffffff;
+  --bg-header: light-dark(rgb(255 255 255 / 0.62), rgb(15 20 32 / 0.55));
+  --bg-column: light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.04));
+  --bg-card: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.07));
+  --bg-card-hover: light-dark(rgb(255 255 255 / 0.94), rgb(255 255 255 / 0.11));
+  --bg-dialog: light-dark(rgb(255 255 255 / 0.86), rgb(17 22 35 / 0.86));
+  --bg-input: light-dark(rgb(255 255 255 / 0.88), rgb(0 0 0 / 0.35));
+  --bg-pill: light-dark(rgb(15 23 42 / 0.06), rgb(255 255 255 / 0.08));
 
-  --border-subtle: #cbd5e1;
-  --border-strong: #64748b;
+  --text-primary: light-dark(#0a0f1c, #f8fafc);
+  --text-secondary: light-dark(#334155, #cbd5e1);
+  --text-muted: light-dark(#526075, #94a3b8);
 
-  /* Vibrant 3-color Material contrast palette: Cobalt, Teal, Coral */
-  --tone-cobalt: #1d4ed8;
-  --tone-cobalt-soft: #dbeafe;
-  --tone-cobalt-ink: #1e3a8a;
+  --border-subtle: light-dark(rgb(15 23 42 / 0.12), rgb(255 255 255 / 0.1));
+  --border-strong: light-dark(rgb(15 23 42 / 0.45), rgb(255 255 255 / 0.4));
 
-  --tone-teal: #0f766e;
-  --tone-teal-soft: #ccfbf1;
-  --tone-teal-ink: #115e59;
+  /* Primary blue accent */
+  --accent: light-dark(#1d4ed8, #60a5fa);
+  --accent-soft: light-dark(rgb(37 99 235 / 0.12), rgb(96 165 250 / 0.16));
+  --accent-ink: light-dark(#1e3a8a, #bfdbfe);
+  --on-accent: light-dark(#ffffff, #04060b);
 
-  --tone-coral: #c2410c;
-  --tone-coral-soft: #ffedd5;
-  --tone-coral-ink: #9a3412;
+  /* Ink: black in Day mode, white in Night mode */
+  --ink: light-dark(#0a0f1c, #f8fafc);
+  --ink-soft: light-dark(rgb(10 15 28 / 0.08), rgb(255 255 255 / 0.1));
+  --on-ink: light-dark(#ffffff, #04060b);
 
-  --danger: #b91c1c;
-  --danger-soft: #fee2e2;
+  --danger: light-dark(#b91c1c, #f87171);
+  --danger-soft: light-dark(rgb(220 38 38 / 0.1), rgb(248 113 113 / 0.14));
 
-  --scrollbar-thumb: #94a3b8;
-  --scrollbar-track: #e2e8f0;
-  --shadow-ink: rgb(15 23 42 / 0.08);
-  --shadow-drag-ink: rgb(15 23 42 / 0.2);
-}
+  /* Five stage shades, from neutral slate to finished ink */
+  --stage-slate: light-dark(#475569, #94a3b8);
+  --stage-sky: light-dark(#0369a1, #38bdf8);
+  --stage-blue: light-dark(#1d4ed8, #60a5fa);
+  --stage-navy: light-dark(#1e3a8a, #a5b4fc);
+  --stage-ink: light-dark(#0a0f1c, #f8fafc);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-canvas: #0b1120;
-    --bg-header: #111a2e;
-    --bg-column: #152036;
-    --bg-card: #1b2942;
-    --bg-card-hover: #213250;
-    --bg-input: #0f172a;
-    --bg-pill: #24324d;
+  --glass-blur: 18px;
+  --glass-edge: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.06));
+  --shadow-ink: light-dark(rgb(15 23 42 / 0.08), rgb(0 0 0 / 0.45));
+  --shadow-drag-ink: light-dark(rgb(15 23 42 / 0.22), rgb(0 0 0 / 0.6));
 
-    --text-primary: #f1f5f9;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
-    --on-accent: #07111e;
-
-    --border-subtle: #2e3d59;
-    --border-strong: #94a3b8;
-
-    --tone-cobalt: #60a5fa;
-    --tone-cobalt-soft: #1e3a5f;
-    --tone-cobalt-ink: #bfdbfe;
-
-    --tone-teal: #2dd4bf;
-    --tone-teal-soft: #134e4a;
-    --tone-teal-ink: #99f6e4;
-
-    --tone-coral: #fb923c;
-    --tone-coral-soft: #431407;
-    --tone-coral-ink: #fed7aa;
-
-    --danger: #f87171;
-    --danger-soft: #450a0a;
-
-    --scrollbar-thumb: #475569;
-    --scrollbar-track: #152036;
-    --shadow-ink: rgb(0 0 0 / 0.35);
-    --shadow-drag-ink: rgb(0 0 0 / 0.55);
-  }
-}
-
-@supports (color: light-dark(white, black)) {
-  :root {
-    --bg-canvas: light-dark(#f3f6fc, #0b1120);
-    --bg-header: light-dark(#ffffff, #111a2e);
-    --bg-column: light-dark(#e8eef7, #152036);
-    --bg-card: light-dark(#ffffff, #1b2942);
-    --bg-card-hover: light-dark(#f8faff, #213250);
-    --bg-input: light-dark(#ffffff, #0f172a);
-    --bg-pill: light-dark(#e2e8f0, #24324d);
-
-    --text-primary: light-dark(#0f172a, #f1f5f9);
-    --text-secondary: light-dark(#475569, #cbd5e1);
-    --text-muted: light-dark(#64748b, #94a3b8);
-    --on-accent: light-dark(#ffffff, #07111e);
-
-    --border-subtle: light-dark(#cbd5e1, #2e3d59);
-    --border-strong: light-dark(#64748b, #94a3b8);
-
-    --tone-cobalt: light-dark(#1d4ed8, #60a5fa);
-    --tone-cobalt-soft: light-dark(#dbeafe, #1e3a5f);
-    --tone-cobalt-ink: light-dark(#1e3a8a, #bfdbfe);
-
-    --tone-teal: light-dark(#0f766e, #2dd4bf);
-    --tone-teal-soft: light-dark(#ccfbf1, #134e4a);
-    --tone-teal-ink: light-dark(#115e59, #99f6e4);
-
-    --tone-coral: light-dark(#c2410c, #fb923c);
-    --tone-coral-soft: light-dark(#ffedd5, #431407);
-    --tone-coral-ink: light-dark(#9a3412, #fed7aa);
-
-    --danger: light-dark(#b91c1c, #f87171);
-    --danger-soft: light-dark(#fee2e2, #450a0a);
-
-    --scrollbar-thumb: light-dark(#94a3b8, #475569);
-    --scrollbar-track: light-dark(#e2e8f0, #152036);
-    --shadow-ink: light-dark(rgb(15 23 42 / 0.08), rgb(0 0 0 / 0.35));
-    --shadow-drag-ink: light-dark(rgb(15 23 42 / 0.22), rgb(0 0 0 / 0.55));
-  }
+  --scrollbar-thumb: light-dark(rgb(15 23 42 / 0.3), rgb(255 255 255 / 0.25));
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -135,18 +70,32 @@
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
-:root {
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-}
-
 body {
-  background-color: var(--bg-canvas);
+  background:
+    radial-gradient(60rem 40rem at 8% -10%, var(--glow-1), transparent 60%),
+    radial-gradient(50rem 36rem at 96% 6%, var(--glow-2), transparent 60%),
+    radial-gradient(48rem 40rem at 50% 115%, var(--glow-3), transparent 60%),
+    var(--bg-canvas);
+  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-sans);
 }
 
+/* Frosted glass: blur only outermost surfaces to keep nested cards cheap to render */
+@layer components {
+  .kanban-surface {
+    box-shadow:
+      inset 0 1px 0 var(--glass-edge),
+      0 8px 28px var(--shadow-ink);
+  }
+
+  .kanban-surface:not(.kanban-surface *) {
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  }
+}
+
 :where(a:any-link, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 3px solid var(--tone-cobalt);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -158,14 +107,8 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgb(15 23 42 / 0.56);
-  backdrop-filter: blur(4px);
-}
-
-@media (forced-colors: active) {
-  .kanban-surface {
-    border: 1px solid CanvasText;
-  }
+  background: rgb(4 6 11 / 0.5);
+  backdrop-filter: blur(6px);
 }
 
 /* Accessible workspace tabs with non-color underline indicator */
@@ -177,7 +120,7 @@ dialog::backdrop {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  border-block-end: 3px solid var(--tone-cobalt);
+  border-block-end: 3px solid var(--accent);
 }
 
 /* Semantic <progress> custom styling (never group -webkit- and -moz- selectors) */
@@ -195,13 +138,30 @@ progress.kanban-progress::-webkit-progress-bar {
 }
 
 progress.kanban-progress::-webkit-progress-value {
-  background: var(--progress-fill, var(--tone-cobalt));
+  background: var(--progress-fill, var(--accent));
   border-radius: var(--progress-radius);
   transition: inline-size 0.25s ease;
 }
 
 progress.kanban-progress::-moz-progress-bar {
-  background: var(--progress-fill, var(--tone-cobalt));
+  background: var(--progress-fill, var(--accent));
   border-radius: var(--progress-radius);
   transition: inline-size 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .kanban-surface {
+    border: 1px solid CanvasText;
+  }
 }

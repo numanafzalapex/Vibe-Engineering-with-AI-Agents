@@ -63,7 +63,7 @@ export function UndoSnackbar({
           type="button"
           onClick={onUndo}
           data-testid="undo-delete-btn"
-          className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-[var(--tone-cobalt)] px-3.5 py-1 text-xs font-semibold text-[var(--on-accent)] transition-opacity hover:opacity-90"
+          className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1 text-xs font-semibold text-[var(--on-accent)] transition-opacity hover:opacity-90"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Undo</span>

@@ -120,7 +120,7 @@ function CardDialogForm({
           </h1>
           <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
             {isEdit ? "Editing in " : "Adding to "}
-            <span className="font-semibold text-[var(--tone-cobalt)]">
+            <span className="font-semibold text-[var(--accent)]">
               {subtitleColumn}
             </span>
           </p>
@@ -230,7 +230,7 @@ function CardDialogForm({
           </button>
           <button
             type="submit"
-            className="min-h-[42px] rounded-full bg-[var(--tone-cobalt)] px-5 py-2 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition-opacity hover:opacity-90"
+            className="min-h-[42px] rounded-full bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition-opacity hover:opacity-90"
           >
             {isEdit ? "Save changes" : "Add card"}
           </button>
@@ -262,7 +262,7 @@ export function CardDialog({
       ref={dialogRef}
       aria-labelledby={headingId}
       {...({ closedby: "any" } as Record<string, string>)}
-      className="kanban-surface w-[min(92vw,30rem)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-0 text-[var(--text-primary)] shadow-2xl"
+      className="kanban-surface w-[min(92vw,30rem)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-dialog)] p-0 text-[var(--text-primary)] shadow-2xl"
     >
       {dialogState && (
         <CardDialogForm

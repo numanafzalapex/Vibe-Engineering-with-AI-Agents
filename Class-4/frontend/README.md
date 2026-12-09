@@ -6,7 +6,10 @@ Next.js 16 (App Router) implementation of the Kanban Project workspace and Analy
 
 - Five fixed, inline-renamable columns loaded with sample data.
 - Task cards with title, details, and responsible person.
-- Pointer and keyboard drag-and-drop (`@dnd-kit`) plus an accessible column selector.
+- Pointer and keyboard drag-and-drop (`@dnd-kit`) with spoken, title-based announcements, plus an accessible column selector.
+- Undo history (`Ctrl+Z` or header button) for moves, edits, renames, deletes, and resets.
+- Card shortcuts on the focused drag handle: `E` edit, `Delete` remove, `1`-`5` move.
+- Collapsible columns, a stage strip that jumps to each column, and per-column avatars that filter by person.
 - Unified native `<dialog>` modal for adding and editing cards.
 - One-click delete with timed, focus-safe Undo snackbar notification.
 - Semantic `<search>` bar (`/` shortcut) and contributor filter chips.
@@ -14,7 +17,8 @@ Next.js 16 (App Router) implementation of the Kanban Project workspace and Analy
 - Columns or per-person Swimlanes layout, Comfortable or Compact density, and inline quick add.
 - Standup mode: steps through each person with a timer and highlights their cards.
 - Keyboard shortcuts guide (`?`) and a confirmation step before resetting the board.
-- Material-inspired three-color contrast palette (`Cobalt`, `Teal`, `Coral`) with Day and Night modes.
+- Glassmorphism UI in blue, white, and black: frosted surfaces over a blue glow, five stage shades with icons, and Day, Night, or System themes.
+- Accessibility: skip link, labelled column regions, reduced-motion support, larger touch targets, and horizontally scrolling columns on mobile.
 
 ## Folder Structure
 
@@ -27,11 +31,11 @@ frontend/
 │   │   └── page.tsx          Entry page
 │   ├── config/
 │   │   ├── board.config.ts   Five fixed columns, team list, and dummy cards
-│   │   └── theme.config.ts   Theme labels and tone style mappings
+│   │   └── theme.config.ts   Theme options and per-stage shade and icon mappings
 │   ├── types/
 │   │   └── kanban.ts         Domain interfaces
 │   ├── state/
-│   │   └── boardReducer.ts   Pure immutable board state reducer
+│   │   └── boardReducer.ts   Pure immutable board reducer and undo history reducer
 │   ├── lib/
 │   │   ├── analytics.ts      Live dashboard metrics and card filtering helpers
 │   │   ├── initials.ts       Assignee initials and deterministic tone helpers
@@ -40,6 +44,7 @@ frontend/
 │   └── components/
 │       ├── HeaderBar.tsx     Top bar with Board/Dashboard tabs, quick add, reset, shortcuts, theme toggle
 │       ├── BoardToolbar.tsx  Search, assignee chips, layout, density, and standup controls
+│       ├── StageStrip.tsx    Proportional stage overview that jumps to columns
 │       ├── SwimlaneBoard.tsx Per-person rows across the five columns
 │       ├── StandupBar.tsx    Standup speaker stepper and timer
 │       ├── DashboardView.tsx Live KPI cards, stage breakdown, and workload table

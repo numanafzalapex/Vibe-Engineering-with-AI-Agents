@@ -17,6 +17,6 @@ describe("initials helpers", () => {
     const first = getAssigneeTone("Amina Tariq");
     const second = getAssigneeTone("  amina tariq ");
     expect(first).toBe(second);
-    expect(["cobalt", "teal", "coral"]).toContain(first);
+    expect(["blue", "sky", "navy", "ink", "slate"]).toContain(first);
   });
 });

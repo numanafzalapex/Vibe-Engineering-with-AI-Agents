@@ -1,6 +1,6 @@
 import type { ColumnTone } from "@/types/kanban";
 
-const TONES: ColumnTone[] = ["cobalt", "teal", "coral"];
+const TONES: ColumnTone[] = ["blue", "sky", "navy", "ink", "slate"];
 
 /** Compute up to two uppercase initials from a person's full name. */
 export function getInitials(name: string): string {
@@ -10,7 +10,7 @@ export function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-/** Map a person's name deterministically to one of the three vibrant contrast tones. */
+/** Map a person's name deterministically to one of the five palette tones. */
 export function getAssigneeTone(name: string): ColumnTone {
   const normalized = name.trim().toLowerCase();
   let hash = 0;
