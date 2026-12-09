@@ -19,9 +19,11 @@
 
 ## Color scheme
 - Glassmorphism style: frosted, translucent surfaces over a soft blue glow.
-- Colors: blue, white, and black, in standard combinations. Blue is the single accent.
-- Red only for destructive actions and warnings.
-- Each stage has its own blue-to-black shade plus an icon; never rely on color alone.
+- Theme (header, surfaces, buttons, controls): blue, white, and black. Blue is the single accent.
+- Everything else uses standard status colors: Backlog slate, Ready blue, In Progress amber, In Review violet, Done green.
+- Person badges on cards and column headers follow the stage color of the work and change as it moves.
+- Dashboard: green for success, amber for warning, blue for info; red only for destructive actions.
+- Every stage also has an icon; never rely on color alone.
 - Day, Night, and Match system modes.
 
 ## Accessibility

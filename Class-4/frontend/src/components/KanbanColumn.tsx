@@ -12,8 +12,8 @@ import {
 } from "lucide-react";
 import { KanbanCard } from "@/components/KanbanCard";
 import { BOARD_CONFIG } from "@/config/board.config";
-import { TONE_STYLES } from "@/config/theme.config";
-import { getAssigneeTone, getInitials } from "@/lib/initials";
+import { TONE_ICONS, TONE_STYLES } from "@/config/theme.config";
+import { getInitials } from "@/lib/initials";
 import type {
   BoardDensity,
   KanbanCard as KanbanCardType,
@@ -142,7 +142,7 @@ export function KanbanColumn({
   }
 
   const toneStyle = TONE_STYLES[column.tone];
-  const StageIcon = toneStyle.icon;
+  const StageIcon = TONE_ICONS[column.tone];
   const countLabel = isFiltered ? `${cards.length}/${totalColumnCount}` : cards.length;
   const extraAssignees = columnAssignees.length - MAX_AVATARS;
 
@@ -180,7 +180,7 @@ export function KanbanColumn({
           : "w-[85%] sm:w-[60%] md:w-auto xl:min-w-0 xl:flex-1"
       }`}
     >
-      <div className={`h-1.5 w-full ${toneStyle.accentBarClass}`} aria-hidden="true" />
+      <div className={`h-1.5 w-full ${toneStyle.barClass}`} aria-hidden="true" />
 
       <div
         className={`flex items-center gap-2 px-4 pt-3.5 pb-2.5 ${
@@ -207,7 +207,7 @@ export function KanbanColumn({
             }`}
           >
             <StageIcon
-              className="h-4 w-4 shrink-0 text-[var(--text-secondary)]"
+              className={`h-4 w-4 shrink-0 ${toneStyle.textClass}`}
               aria-hidden="true"
             />
             <h2
@@ -238,7 +238,7 @@ export function KanbanColumn({
         <div className={`flex shrink-0 items-center gap-1 ${isCollapsed ? "xl:flex-col" : ""}`}>
           <span
             data-testid={`count-${column.id}`}
-            className={`inline-flex h-6 min-w-[24px] items-center justify-center rounded-full px-2 font-mono text-xs font-bold tabular-nums ${toneStyle.badgeClass}`}
+            className={`inline-flex h-6 min-w-[24px] items-center justify-center rounded-full px-2 font-mono text-xs font-bold tabular-nums ${toneStyle.softClass}`}
           >
             {countLabel}
           </span>
@@ -263,7 +263,7 @@ export function KanbanColumn({
                 aria-label={`Filter board to ${person}`}
                 title={person}
                 className={`-ml-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full border-2 text-[10px] font-bold first:ml-0 transition-transform hover:z-10 hover:-translate-y-0.5 ${
-                  TONE_STYLES[getAssigneeTone(person)].avatarClass
+                  toneStyle.avatarClass
                 } ${active ? "border-[var(--accent)]" : "border-[var(--bg-canvas)]"}`}
               >
                 {getInitials(person)}

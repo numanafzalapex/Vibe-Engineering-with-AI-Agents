@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import { BOARD_CONFIG } from "@/config/board.config";
-import { TONE_STYLES } from "@/config/theme.config";
-import { getAssigneeTone, getInitials } from "@/lib/initials";
+import { PERSON_AVATAR_CLASS } from "@/config/theme.config";
+import { getInitials } from "@/lib/initials";
 
 interface StandupBarProps {
   speakers: string[];
@@ -45,8 +45,6 @@ export function StandupBar({
   const currentSpeaker = speakers[speakerIndex] ?? null;
   if (!currentSpeaker) return null;
 
-  const tone = getAssigneeTone(currentSpeaker);
-  const avatarStyle = TONE_STYLES[tone].avatarClass;
   const isOvertime = secondsLeft === 0;
 
   function handleStep(direction: "prev" | "next") {
@@ -68,7 +66,7 @@ export function StandupBar({
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${avatarStyle}`}
+          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${PERSON_AVATAR_CLASS}`}
         >
           {getInitials(currentSpeaker)}
         </span>

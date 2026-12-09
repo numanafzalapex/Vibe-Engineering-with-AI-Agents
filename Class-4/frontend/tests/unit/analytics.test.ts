@@ -26,13 +26,20 @@ describe("analytics helpers", () => {
     const amina = metrics.workloadByAssignee.find(
       (entry) => entry.assignee === "Amina Tariq"
     );
-    expect(amina).toEqual({
+    expect(amina).toMatchObject({
       assignee: "Amina Tariq",
       total: 2,
       doneCount: 1,
       activeCount: 1,
       sharePercent: 25,
     });
+    expect(amina?.stageMix.map((stage) => [stage.id, stage.tone, stage.count])).toEqual([
+      ["col-backlog", "slate", 0],
+      ["col-todo", "blue", 0],
+      ["col-progress", "amber", 1],
+      ["col-review", "violet", 0],
+      ["col-done", "green", 1],
+    ]);
   });
 
   it("updates metrics dynamically when columns are renamed or cards are moved", () => {

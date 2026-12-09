@@ -2,7 +2,7 @@ import type { BoardState } from "@/types/kanban";
 
 /**
  * Configuration-driven board definition.
- * Five fixed columns, each with its own blue-to-ink stage shade, and initial dummy data.
+ * Five fixed columns, each with a standard stage color, and initial dummy data.
  */
 export const BOARD_CONFIG = {
   boardTitle: "Sprint Delivery Board",
@@ -31,25 +31,25 @@ export function createInitialBoardState(): BoardState {
       {
         id: "col-todo",
         title: "Ready",
-        tone: "sky",
+        tone: "blue",
         cardIds: ["card-3", "card-4"],
       },
       {
         id: "col-progress",
         title: "In Progress",
-        tone: "blue",
+        tone: "amber",
         cardIds: ["card-5", "card-6"],
       },
       {
         id: "col-review",
         title: "In Review",
-        tone: "navy",
+        tone: "violet",
         cardIds: ["card-7"],
       },
       {
         id: "col-done",
         title: "Done",
-        tone: "ink",
+        tone: "green",
         cardIds: ["card-8"],
       },
     ],
