@@ -1,0 +1,27 @@
+/**
+ * Core domain types for the Kanban Project MVP.
+ * Cards strictly carry title, details, and assignee (responsible person).
+ */
+
+export type ColumnTone = "cobalt" | "teal" | "coral";
+
+export type ThemeMode = "light" | "dark";
+
+export interface KanbanCard {
+  id: string;
+  title: string;
+  details: string;
+  assignee: string;
+}
+
+export interface KanbanColumn {
+  id: string;
+  title: string;
+  tone: ColumnTone;
+  cardIds: string[];
+}
+
+export interface BoardState {
+  columns: KanbanColumn[];
+  cards: Record<string, KanbanCard>;
+}

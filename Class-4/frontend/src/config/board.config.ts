@@ -1,0 +1,105 @@
+import type { BoardState } from "@/types/kanban";
+
+/**
+ * Configuration-driven board definition.
+ * Five fixed columns with vibrant 3-color contrast tones and initial dummy data.
+ */
+export const BOARD_CONFIG = {
+  boardTitle: "Sprint Delivery Board",
+  boardSubtitle: "Five-stage workflow for engineering and design delivery",
+  fixedColumnCount: 5,
+  suggestedAssignees: [
+    "Amina Tariq",
+    "Bilal Ahmed",
+    "Clara Chen",
+    "David Kim",
+    "Elena Vance",
+  ],
+} as const;
+
+export function createInitialBoardState(): BoardState {
+  return {
+    columns: [
+      {
+        id: "col-backlog",
+        title: "Backlog",
+        tone: "cobalt",
+        cardIds: ["card-1", "card-2"],
+      },
+      {
+        id: "col-todo",
+        title: "Ready",
+        tone: "teal",
+        cardIds: ["card-3", "card-4"],
+      },
+      {
+        id: "col-progress",
+        title: "In Progress",
+        tone: "coral",
+        cardIds: ["card-5", "card-6"],
+      },
+      {
+        id: "col-review",
+        title: "In Review",
+        tone: "cobalt",
+        cardIds: ["card-7"],
+      },
+      {
+        id: "col-done",
+        title: "Done",
+        tone: "teal",
+        cardIds: ["card-8"],
+      },
+    ],
+    cards: {
+      "card-1": {
+        id: "card-1",
+        title: "Define telemetry schema",
+        details: "Document standard event payloads and latency thresholds for checkout endpoints.",
+        assignee: "Bilal Ahmed",
+      },
+      "card-2": {
+        id: "card-2",
+        title: "Audit keyboard focus rings",
+        details: "Verify 3:1 non-text contrast across navigation bars, buttons, and modal inputs.",
+        assignee: "Elena Vance",
+      },
+      "card-3": {
+        id: "card-3",
+        title: "Build billing summary view",
+        details: "Render monthly invoice totals with responsive grid cards for tablet and desktop.",
+        assignee: "Clara Chen",
+      },
+      "card-4": {
+        id: "card-4",
+        title: "Draft onboarding checklist",
+        details: "Prepare concise setup steps and environment variable examples for new engineers.",
+        assignee: "David Kim",
+      },
+      "card-5": {
+        id: "card-5",
+        title: "Optimize image pipeline",
+        details: "Configure responsive srcset breakpoints to reduce largest contentful paint.",
+        assignee: "Amina Tariq",
+      },
+      "card-6": {
+        id: "card-6",
+        title: "Implement role permissions",
+        details: "Map workspace editor and viewer policies cleanly inside middleware guards.",
+        assignee: "Bilal Ahmed",
+      },
+      "card-7": {
+        id: "card-7",
+        title: "Refactor notification drawer",
+        details: "Replace custom focus trap with native modal dialog semantics and light dismiss.",
+        assignee: "Clara Chen",
+      },
+      "card-8": {
+        id: "card-8",
+        title: "Ship design token palette",
+        details: "Publish light and dark surface contrast tokens aligned with Material elevation.",
+        assignee: "Amina Tariq",
+      },
+    },
+  };
+}

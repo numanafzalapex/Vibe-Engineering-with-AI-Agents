@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  /* Light/Dark fallback tokens (used by browsers without light-dark() support) */
+  --bg-canvas: #f3f6fc;
+  --bg-header: #ffffff;
+  --bg-column: #e8eef7;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8faff;
+  --bg-input: #ffffff;
+  --bg-pill: #e2e8f0;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --on-accent: #ffffff;
+
+  --border-subtle: #cbd5e1;
+  --border-strong: #64748b;
+
+  /* Vibrant 3-color Material contrast palette: Cobalt, Teal, Coral */
+  --tone-cobalt: #1d4ed8;
+  --tone-cobalt-soft: #dbeafe;
+  --tone-cobalt-ink: #1e3a8a;
+
+  --tone-teal: #0f766e;
+  --tone-teal-soft: #ccfbf1;
+  --tone-teal-ink: #115e59;
+
+  --tone-coral: #c2410c;
+  --tone-coral-soft: #ffedd5;
+  --tone-coral-ink: #9a3412;
+
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+
+  --scrollbar-thumb: #94a3b8;
+  --scrollbar-track: #e2e8f0;
+  --shadow-ink: rgb(15 23 42 / 0.08);
+  --shadow-drag-ink: rgb(15 23 42 / 0.2);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-canvas: #0b1120;
+    --bg-header: #111a2e;
+    --bg-column: #152036;
+    --bg-card: #1b2942;
+    --bg-card-hover: #213250;
+    --bg-input: #0f172a;
+    --bg-pill: #24324d;
+
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --on-accent: #07111e;
+
+    --border-subtle: #2e3d59;
+    --border-strong: #94a3b8;
+
+    --tone-cobalt: #60a5fa;
+    --tone-cobalt-soft: #1e3a5f;
+    --tone-cobalt-ink: #bfdbfe;
+
+    --tone-teal: #2dd4bf;
+    --tone-teal-soft: #134e4a;
+    --tone-teal-ink: #99f6e4;
+
+    --tone-coral: #fb923c;
+    --tone-coral-soft: #431407;
+    --tone-coral-ink: #fed7aa;
+
+    --danger: #f87171;
+    --danger-soft: #450a0a;
+
+    --scrollbar-thumb: #475569;
+    --scrollbar-track: #152036;
+    --shadow-ink: rgb(0 0 0 / 0.35);
+    --shadow-drag-ink: rgb(0 0 0 / 0.55);
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg-canvas: light-dark(#f3f6fc, #0b1120);
+    --bg-header: light-dark(#ffffff, #111a2e);
+    --bg-column: light-dark(#e8eef7, #152036);
+    --bg-card: light-dark(#ffffff, #1b2942);
+    --bg-card-hover: light-dark(#f8faff, #213250);
+    --bg-input: light-dark(#ffffff, #0f172a);
+    --bg-pill: light-dark(#e2e8f0, #24324d);
+
+    --text-primary: light-dark(#0f172a, #f1f5f9);
+    --text-secondary: light-dark(#475569, #cbd5e1);
+    --text-muted: light-dark(#64748b, #94a3b8);
+    --on-accent: light-dark(#ffffff, #07111e);
+
+    --border-subtle: light-dark(#cbd5e1, #2e3d59);
+    --border-strong: light-dark(#64748b, #94a3b8);
+
+    --tone-cobalt: light-dark(#1d4ed8, #60a5fa);
+    --tone-cobalt-soft: light-dark(#dbeafe, #1e3a5f);
+    --tone-cobalt-ink: light-dark(#1e3a8a, #bfdbfe);
+
+    --tone-teal: light-dark(#0f766e, #2dd4bf);
+    --tone-teal-soft: light-dark(#ccfbf1, #134e4a);
+    --tone-teal-ink: light-dark(#115e59, #99f6e4);
+
+    --tone-coral: light-dark(#c2410c, #fb923c);
+    --tone-coral-soft: light-dark(#ffedd5, #431407);
+    --tone-coral-ink: light-dark(#9a3412, #fed7aa);
+
+    --danger: light-dark(#b91c1c, #f87171);
+    --danger-soft: light-dark(#fee2e2, #450a0a);
+
+    --scrollbar-thumb: light-dark(#94a3b8, #475569);
+    --scrollbar-track: light-dark(#e2e8f0, #152036);
+    --shadow-ink: light-dark(rgb(15 23 42 / 0.08), rgb(0 0 0 / 0.35));
+    --shadow-drag-ink: light-dark(rgb(15 23 42 / 0.22), rgb(0 0 0 / 0.55));
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+:root {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+:where(a:any-link, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--tone-cobalt);
+  outline-offset: 2px;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(15 23 42 / 0.56);
+  backdrop-filter: blur(4px);
+}
+
+@media (forced-colors: active) {
+  .kanban-surface {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Accessible workspace tabs with non-color underline indicator */
+[role="tab"] {
+  position: relative;
+}
+
+[role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--tone-cobalt);
+}
+
+/* Semantic <progress> custom styling (never group -webkit- and -moz- selectors) */
+progress.kanban-progress {
+  --progress-radius: 9999px;
+  appearance: none;
+  border: 0 solid;
+  border-radius: var(--progress-radius);
+  overflow: clip;
+  background: var(--bg-pill);
+}
+
+progress.kanban-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.kanban-progress::-webkit-progress-value {
+  background: var(--progress-fill, var(--tone-cobalt));
+  border-radius: var(--progress-radius);
+  transition: inline-size 0.25s ease;
+}
+
+progress.kanban-progress::-moz-progress-bar {
+  background: var(--progress-fill, var(--tone-cobalt));
+  border-radius: var(--progress-radius);
+  transition: inline-size 0.25s ease;
+}
