@@ -3,9 +3,11 @@
  * Cards strictly carry title, details, and assignee (responsible person).
  */
 
-export type ColumnTone = "cobalt" | "teal" | "coral";
+export type ColumnTone = "slate" | "sky" | "blue" | "navy" | "ink";
 
 export type ThemeMode = "light" | "dark";
+
+export type ThemePreference = ThemeMode | "system";
 
 export type BoardDensity = "comfortable" | "compact";
 

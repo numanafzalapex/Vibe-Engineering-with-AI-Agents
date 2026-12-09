@@ -6,14 +6,21 @@ import {
   Columns3,
   Keyboard,
   LayoutGrid,
+  Monitor,
   Moon,
   Plus,
   RotateCcw,
   Sun,
+  Undo2,
 } from "lucide-react";
 import { BOARD_CONFIG } from "@/config/board.config";
-import { THEME_CONFIG } from "@/config/theme.config";
-import type { ThemeMode } from "@/types/kanban";
+import { THEME_OPTIONS } from "@/config/theme.config";
+import type { ThemePreference } from "@/types/kanban";
+
+const THEME_ICONS = { light: Sun, dark: Moon, system: Monitor } as const;
+
+const GHOST_BUTTON =
+  "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export type WorkspaceView = "board" | "dashboard";
 
@@ -25,8 +32,10 @@ interface HeaderBarProps {
   onQuickAdd: () => void;
   onResetBoard: () => void;
   onOpenShortcuts: () => void;
-  theme: ThemeMode;
-  onToggleTheme: () => void;
+  canUndo: boolean;
+  onUndo: () => void;
+  themePreference: ThemePreference;
+  onSelectTheme: (preference: ThemePreference) => void;
 }
 
 export function HeaderBar({
@@ -37,12 +46,13 @@ export function HeaderBar({
   onQuickAdd,
   onResetBoard,
   onOpenShortcuts,
-  theme,
-  onToggleTheme,
+  canUndo,
+  onUndo,
+  themePreference,
+  onSelectTheme,
 }: HeaderBarProps) {
   const boardTabRef = useRef<HTMLButtonElement>(null);
   const dashboardTabRef = useRef<HTMLButtonElement>(null);
-  const nextTheme: ThemeMode = theme === "light" ? "dark" : "light";
 
   function handleTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
     if (
@@ -70,12 +80,12 @@ export function HeaderBar({
   }
 
   return (
-    <header className="kanban-surface sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-header)]">
+    <header className="kanban-surface z-20 lg:sticky lg:top-0 border-b border-[var(--border-subtle)] bg-[var(--bg-header)]">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 pt-3 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3.5 pb-3">
           <div
             aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--tone-cobalt)] text-[var(--on-accent)] shadow-sm"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--on-accent)] shadow-sm"
           >
             <Columns3 className="h-5 w-5" />
           </div>
@@ -110,7 +120,7 @@ export function HeaderBar({
               data-testid="tab-board"
               className={`inline-flex min-h-[44px] items-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
                 activeView === "board"
-                  ? "text-[var(--tone-cobalt)]"
+                  ? "text-[var(--accent)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -130,7 +140,7 @@ export function HeaderBar({
               data-testid="tab-dashboard"
               className={`inline-flex min-h-[44px] items-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
                 activeView === "dashboard"
-                  ? "text-[var(--tone-cobalt)]"
+                  ? "text-[var(--accent)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -142,16 +152,16 @@ export function HeaderBar({
 
         <div className="order-2 flex flex-wrap items-center gap-2.5 pb-3 lg:order-3">
           <div
-            className="hidden items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] sm:inline-flex"
+            className="hidden items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] sm:inline-flex"
             aria-label={`${totalCards} active tasks, ${completionRate}% complete`}
           >
-            <span className="h-2 w-2 rounded-full bg-[var(--tone-teal)]" aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full bg-[var(--ink)]" aria-hidden="true" />
             <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
               {totalCards}
             </span>
             <span>{totalCards === 1 ? "task" : "tasks"}</span>
             <span aria-hidden="true" className="text-[var(--border-strong)]">|</span>
-            <span className="font-mono font-semibold text-[var(--tone-teal)] tabular-nums">
+            <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
               {completionRate}%
             </span>
           </div>
@@ -160,7 +170,7 @@ export function HeaderBar({
             type="button"
             onClick={onQuickAdd}
             data-testid="quick-add-btn"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--tone-cobalt)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition-opacity hover:opacity-90"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)] shadow-[0_6px_18px_var(--accent-soft)] transition-opacity hover:opacity-90"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>New task</span>
@@ -168,10 +178,23 @@ export function HeaderBar({
 
           <button
             type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            data-testid="undo-btn"
+            aria-label="Undo last change"
+            aria-keyshortcuts="Control+Z Meta+Z"
+            title="Undo (Ctrl+Z)"
+            className={`${GHOST_BUTTON} w-10`}
+          >
+            <Undo2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
             onClick={onResetBoard}
             data-testid="reset-board-btn"
             aria-label="Reset board to sample data"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-pill)] hover:text-[var(--text-primary)]"
+            className={`${GHOST_BUTTON} px-3.5`}
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Reset</span>
@@ -184,26 +207,39 @@ export function HeaderBar({
             aria-label="Keyboard shortcuts"
             aria-keyshortcuts="?"
             title="Keyboard shortcuts (?)"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-pill)] hover:text-[var(--text-primary)]"
+            className={`${GHOST_BUTTON} w-10`}
           >
             <Keyboard className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            data-testid="theme-toggle"
-            aria-label={`Switch to ${THEME_CONFIG.labels[nextTheme]}`}
-            aria-pressed={theme === "dark"}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-pill)]"
+          <div
+            role="group"
+            aria-label="Color theme"
+            className="inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-0.5"
           >
-            {theme === "dark" ? (
-              <Sun className="h-4 w-4 text-[var(--tone-coral)]" aria-hidden="true" />
-            ) : (
-              <Moon className="h-4 w-4 text-[var(--tone-cobalt)]" aria-hidden="true" />
-            )}
-            <span>{THEME_CONFIG.labels[theme]}</span>
-          </button>
+            {THEME_OPTIONS.map(({ value, label }) => {
+              const Icon = THEME_ICONS[value];
+              const active = themePreference === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => onSelectTheme(value)}
+                  aria-pressed={active}
+                  aria-label={label}
+                  title={label}
+                  data-testid={`theme-${value}`}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+                    active
+                      ? "bg-[var(--ink)] text-[var(--on-ink)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </header>

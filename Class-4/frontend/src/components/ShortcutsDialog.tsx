@@ -12,8 +12,12 @@ interface ShortcutsDialogProps {
 const SHORTCUTS = [
   { keys: "/", description: "Focus the task search bar on the Board" },
   { keys: "?", description: "Open or close this keyboard shortcut guide" },
+  { keys: "Ctrl + Z", description: "Undo the last change, including moves and resets" },
+  { keys: "Space + Arrows", description: "Pick up and move a card from its drag handle" },
+  { keys: "E", description: "Edit the card whose drag handle is focused" },
+  { keys: "Delete", description: "Delete the card whose drag handle is focused" },
+  { keys: "1 - 5", description: "Move the focused card to that column" },
   { keys: "Arrow Left / Right", description: "Switch between Board and Dashboard when a tab is focused" },
-  { keys: "Space + Arrows", description: "Pick up and move a card via its drag handle" },
   { keys: "Enter / Esc", description: "Save or cancel while renaming a column" },
   { keys: "Esc", description: "Dismiss any open modal dialog" },
 ] as const;
@@ -37,13 +41,13 @@ export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps) {
       aria-labelledby={headingId}
       {...({ closedby: "any" } as Record<string, string>)}
       data-testid="shortcuts-dialog"
-      className="kanban-surface w-[min(92vw,30rem)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-0 text-[var(--text-primary)] shadow-2xl"
+      className="kanban-surface w-[min(92vw,30rem)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-dialog)] p-0 text-[var(--text-primary)] shadow-2xl"
     >
       <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-4">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--tone-cobalt-soft)] text-[var(--tone-cobalt-ink)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-ink)]"
           >
             <Keyboard className="h-4 w-4" />
           </span>
@@ -75,7 +79,7 @@ export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps) {
                 {item.description}
               </dt>
               <dd className="shrink-0">
-                <kbd className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--text-primary)]">
+                <kbd className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-input)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--text-primary)]">
                   {item.keys}
                 </kbd>
               </dd>

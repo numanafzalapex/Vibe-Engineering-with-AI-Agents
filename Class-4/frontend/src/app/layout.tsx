@@ -17,7 +17,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Sprint Delivery Board | Kanban Project MVP",
   description:
-    "Material-inspired five-column Kanban workspace with drag-and-drop and Day/Night themes.",
+    "Glassmorphism five-column Kanban workspace with drag-and-drop, undo, and Day/Night themes.",
 };
 
 export const viewport: Viewport = {

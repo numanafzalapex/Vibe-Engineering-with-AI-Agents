@@ -63,7 +63,7 @@ export function StandupBar({
     <section
       aria-label="Daily standup spotlight controls"
       data-testid="standup-bar"
-      className="kanban-surface mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-[var(--tone-cobalt)] bg-[var(--bg-header)] px-4 py-3 shadow-sm"
+      className="kanban-surface mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-[var(--accent)] bg-[var(--bg-header)] px-4 py-3"
     >
       <div className="flex items-center gap-3">
         <span
@@ -75,7 +75,7 @@ export function StandupBar({
 
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-[var(--tone-cobalt-soft)] px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-[var(--tone-cobalt-ink)] uppercase">
+            <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-[var(--accent-ink)] uppercase">
               Standup Spotlight
             </span>
             <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
@@ -99,8 +99,8 @@ export function StandupBar({
         <div
           className={`inline-flex min-h-[36px] items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs font-bold tabular-nums ${
             isOvertime
-              ? "border-[var(--tone-coral)] bg-[var(--tone-coral-soft)] text-[var(--tone-coral-ink)]"
-              : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+              ? "border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]"
+              : "border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-primary)]"
           }`}
           aria-label={`Standup timer ${formatSeconds(secondsLeft)}`}
         >
@@ -146,7 +146,7 @@ export function StandupBar({
           onClick={() => handleStep("next")}
           data-testid="standup-next"
           aria-label="Next speaker"
-          className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[var(--tone-cobalt)] px-3.5 py-1.5 text-xs font-semibold text-[var(--on-accent)] transition-opacity hover:opacity-90"
+          className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--on-accent)] transition-opacity hover:opacity-90"
         >
           <span>Next</span>
           <ChevronRight className="h-4 w-4" aria-hidden="true" />

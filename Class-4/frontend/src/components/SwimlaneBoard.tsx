@@ -66,7 +66,7 @@ export function SwimlaneBoard({
             data-testid={`swimlane-${row.assignee}`}
             className={`kanban-surface overflow-hidden rounded-2xl border bg-[var(--bg-column)] ${
               spotlightState === "active"
-                ? "border-[var(--tone-cobalt)] ring-2 ring-[var(--tone-cobalt)]"
+                ? "border-[var(--accent)] ring-2 ring-[var(--accent)]"
                 : "border-[var(--border-subtle)]"
             }`}
           >
@@ -91,7 +91,7 @@ export function SwimlaneBoard({
                 onClick={() =>
                   onAddCardForAssignee(state.columns[0], row.assignee)
                 }
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1 text-xs font-semibold text-[var(--tone-cobalt)] transition-colors hover:border-[var(--tone-cobalt)] hover:bg-[var(--tone-cobalt-soft)]"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1 text-xs font-semibold text-[var(--accent)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Add task</span>

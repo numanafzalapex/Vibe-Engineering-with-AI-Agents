@@ -192,3 +192,72 @@ export function boardReducer(state: BoardState, action: BoardAction): BoardState
     }
   }
 }
+
+const HISTORY_LIMIT = 50;
+
+export interface BoardHistory {
+  past: BoardState[];
+  present: BoardState;
+}
+
+export type HistoryAction =
+  | BoardAction
+  | { type: "UNDO" }
+  | {
+      type: "PREVIEW_MOVE";
+      cardId: string;
+      targetColumnId: string;
+      targetIndex?: number;
+    }
+  | { type: "COMMIT_SNAPSHOT"; snapshot: BoardState }
+  | { type: "REVERT_TO"; snapshot: BoardState };
+
+export function createInitialHistory(): BoardHistory {
+  return { past: [], present: createInitialBoardState() };
+}
+
+/**
+ * Undo history around boardReducer. Drag previews are transient; the drag is
+ * recorded as a single step by committing the pre-drag snapshot on drop.
+ */
+export function historyReducer(
+  history: BoardHistory,
+  action: HistoryAction
+): BoardHistory {
+  switch (action.type) {
+    case "UNDO": {
+      const previous = history.past.at(-1);
+      if (!previous) return history;
+      return { past: history.past.slice(0, -1), present: previous };
+    }
+
+    case "PREVIEW_MOVE": {
+      const present = boardReducer(history.present, {
+        ...action,
+        type: "MOVE_CARD",
+      });
+      return present === history.present ? history : { ...history, present };
+    }
+
+    case "COMMIT_SNAPSHOT": {
+      if (action.snapshot === history.present) return history;
+      return {
+        past: [...history.past, action.snapshot].slice(-HISTORY_LIMIT),
+        present: history.present,
+      };
+    }
+
+    case "REVERT_TO": {
+      return { ...history, present: action.snapshot };
+    }
+
+    default: {
+      const present = boardReducer(history.present, action);
+      if (present === history.present) return history;
+      return {
+        past: [...history.past, history.present].slice(-HISTORY_LIMIT),
+        present,
+      };
+    }
+  }
+}
