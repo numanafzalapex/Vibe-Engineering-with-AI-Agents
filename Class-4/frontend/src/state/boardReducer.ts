@@ -1,5 +1,5 @@
 import { createInitialBoardState } from "@/config/board.config";
-import type { BoardState, KanbanCard } from "@/types/kanban";
+import type { BoardState, KanbanCard, Priority } from "@/types/kanban";
 
 export type BoardAction =
   | { type: "RENAME_COLUMN"; columnId: string; title: string }
@@ -9,6 +9,8 @@ export type BoardAction =
       title: string;
       details: string;
       assignee: string;
+      priority: Priority;
+      dueDate: string;
       id?: string;
     }
   | {
@@ -17,6 +19,8 @@ export type BoardAction =
       title: string;
       details: string;
       assignee: string;
+      priority: Priority;
+      dueDate: string;
     }
   | { type: "DELETE_CARD"; cardId: string }
   | {
@@ -31,14 +35,14 @@ export type BoardAction =
       targetColumnId: string;
       targetIndex?: number;
     }
-  | { type: "RESET_BOARD" };
+  | { type: "RESET_BOARD"; today: string };
 
 /** Locate the column containing a given card id. */
 export function findColumnByCardId(state: BoardState, cardId: string) {
   return state.columns.find((col) => col.cardIds.includes(cardId));
 }
 
-/** Pure state reducer enforcing the five fixed columns and minimal card shape. */
+/** Pure state reducer enforcing the five fixed columns and the card shape. */
 export function boardReducer(state: BoardState, action: BoardAction): BoardState {
   switch (action.type) {
     case "RENAME_COLUMN": {
@@ -71,7 +75,14 @@ export function boardReducer(state: BoardState, action: BoardAction): BoardState
         ),
         cards: {
           ...state.cards,
-          [id]: { id, title, details, assignee },
+          [id]: {
+            id,
+            title,
+            details,
+            assignee,
+            priority: action.priority,
+            dueDate: action.dueDate,
+          },
         },
       };
     }
@@ -94,6 +105,8 @@ export function boardReducer(state: BoardState, action: BoardAction): BoardState
             title,
             details,
             assignee,
+            priority: action.priority,
+            dueDate: action.dueDate,
           },
         },
       };
@@ -188,7 +201,7 @@ export function boardReducer(state: BoardState, action: BoardAction): BoardState
     }
 
     case "RESET_BOARD": {
-      return createInitialBoardState();
+      return createInitialBoardState(action.today);
     }
   }
 }
@@ -212,8 +225,8 @@ export type HistoryAction =
   | { type: "COMMIT_SNAPSHOT"; snapshot: BoardState }
   | { type: "REVERT_TO"; snapshot: BoardState };
 
-export function createInitialHistory(): BoardHistory {
-  return { past: [], present: createInitialBoardState() };
+export function createInitialHistory(today: string): BoardHistory {
+  return { past: [], present: createInitialBoardState(today) };
 }
 
 /**

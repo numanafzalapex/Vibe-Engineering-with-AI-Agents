@@ -11,22 +11,28 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
+  DUE_STYLES,
   PERSON_AVATAR_CLASS,
+  PRIORITY_STYLES,
   TONE_ICONS,
   TONE_STYLES,
 } from "@/config/theme.config";
 import {
   computeBoardMetrics,
+  computeDeadlineMetrics,
   computeFlowInsights,
   type FlowInsight,
 } from "@/lib/analytics";
+import { DUE_SOON_DAYS } from "@/lib/dates";
 import { getInitials } from "@/lib/initials";
-import type { BoardState, ColumnTone } from "@/types/kanban";
+import type { BoardState, ColumnTone, FocusFilter } from "@/types/kanban";
 
 interface DashboardViewProps {
   state: BoardState;
+  today: string;
   onOpenBoard: () => void;
   onFilterByAssignee: (assignee: string) => void;
+  onFilterByFocus: (focus: FocusFilter) => void;
 }
 
 const PANEL =
@@ -44,11 +50,21 @@ const INSIGHT_STYLES: Record<
 
 export function DashboardView({
   state,
+  today,
   onOpenBoard,
   onFilterByAssignee,
+  onFilterByFocus,
 }: DashboardViewProps) {
   const metrics = computeBoardMetrics(state);
-  const insights = computeFlowInsights(state);
+  const insights = computeFlowInsights(state, today);
+  const deadlines = computeDeadlineMetrics(state, today);
+
+  const deadlineTiles = [
+    { label: "Overdue", value: deadlines.overdue, testId: "deadline-overdue", style: DUE_STYLES.overdue },
+    { label: "Due today", value: deadlines.dueToday, testId: "deadline-today", style: DUE_STYLES.today },
+    { label: `Next ${DUE_SOON_DAYS} days`, value: deadlines.dueSoon, testId: "deadline-soon", style: DUE_STYLES.soon },
+    { label: "No due date", value: deadlines.noDate, testId: "deadline-none", style: DUE_STYLES.later },
+  ];
 
   const kpis: Array<{
     label: string;
@@ -154,7 +170,7 @@ export function DashboardView({
           Flow Insights
         </h2>
         <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-          Bottlenecks and workload balance detected from the live board
+          Deadlines, bottlenecks, and workload balance detected from the live board
         </p>
 
         <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -190,7 +206,9 @@ export function DashboardView({
                 <button
                   type="button"
                   onClick={() => {
-                    if (insight.assignee) {
+                    if (insight.focus) {
+                      onFilterByFocus(insight.focus);
+                    } else if (insight.assignee) {
                       onFilterByAssignee(insight.assignee);
                     } else {
                       onOpenBoard();
@@ -205,6 +223,118 @@ export function DashboardView({
             );
           })}
         </ul>
+      </section>
+
+      <section
+        aria-labelledby="deadlines-heading"
+        data-testid="deadlines"
+        className={`${PANEL} p-6`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="deadlines-heading" className="text-base font-bold text-[var(--text-primary)]">
+              Deadlines
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              Due dates of open work, excluding {state.columns.at(-1)?.title ?? "done"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onFilterByFocus("soon")}
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft)]"
+          >
+            <span>Show due soon</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <ul className="grid grid-cols-2 gap-3 lg:col-span-5">
+            {deadlineTiles.map(({ label, value, testId, style }) => {
+              const Icon = style.icon;
+              return (
+                <li
+                  key={testId}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${style.className}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <p
+                    data-testid={testId}
+                    className="mt-3 font-mono text-2xl font-bold text-[var(--text-primary)] tabular-nums"
+                  >
+                    {value}
+                  </p>
+                  <p className="text-xs font-medium text-[var(--text-secondary)]">{label}</p>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="lg:col-span-7">
+            <h3 className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
+              Next deadlines
+            </h3>
+            {deadlines.upcoming.length > 0 ? (
+              <ul data-testid="upcoming-list" className="mt-2 divide-y divide-[var(--border-subtle)]">
+                {deadlines.upcoming.map(({ card, column, due }) => {
+                  const dueStyle = DUE_STYLES[due.status];
+                  const DueIcon = dueStyle.icon;
+                  const priority = PRIORITY_STYLES[card.priority];
+                  const PriorityIcon = priority.icon;
+                  const StageIcon = TONE_ICONS[column.tone];
+                  return (
+                    <li
+                      key={card.id}
+                      data-testid={`upcoming-${card.id}`}
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5"
+                    >
+                      <span
+                        title={due.fullDate}
+                        className={`inline-flex w-[8.5rem] shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${dueStyle.className}`}
+                      >
+                        <DueIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        <time dateTime={card.dueDate}>{due.label}</time>
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--text-primary)]">
+                        {card.title}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${priority.className}`}
+                      >
+                        <PriorityIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        {priority.label}
+                        <span className="sr-only"> priority</span>
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE_STYLES[column.tone].softClass}`}
+                      >
+                        <StageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        {column.title}
+                      </span>
+                      <span
+                        title={card.assignee}
+                        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${TONE_STYLES[column.tone].avatarClass}`}
+                      >
+                        <span aria-hidden="true">{getInitials(card.assignee)}</span>
+                        <span className="sr-only">{card.assignee}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-[var(--text-muted)]">
+                No open tasks have a due date.
+              </p>
+            )}
+          </div>
+        </div>
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

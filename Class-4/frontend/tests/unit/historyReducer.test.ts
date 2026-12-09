@@ -6,7 +6,7 @@ import {
 
 describe("historyReducer", () => {
   it("records board changes and undoes them in reverse order", () => {
-    let history = createInitialHistory();
+    let history = createInitialHistory("2026-12-09");
     const initial = history.present;
 
     history = historyReducer(history, {
@@ -28,7 +28,7 @@ describe("historyReducer", () => {
   });
 
   it("ignores no-op actions so undo never stalls", () => {
-    const history = createInitialHistory();
+    const history = createInitialHistory("2026-12-09");
     const next = historyReducer(history, {
       type: "RENAME_COLUMN",
       columnId: "col-backlog",
@@ -38,7 +38,7 @@ describe("historyReducer", () => {
   });
 
   it("records a drag as one step and reverts a canceled drag", () => {
-    let history = createInitialHistory();
+    let history = createInitialHistory("2026-12-09");
     const snapshot = history.present;
 
     history = historyReducer(history, {
@@ -71,7 +71,7 @@ describe("historyReducer", () => {
   });
 
   it("does not record a drop that changed nothing", () => {
-    const history = createInitialHistory();
+    const history = createInitialHistory("2026-12-09");
     expect(
       historyReducer(history, {
         type: "COMMIT_SNAPSHOT",

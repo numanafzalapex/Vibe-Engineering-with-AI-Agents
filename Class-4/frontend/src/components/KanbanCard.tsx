@@ -3,7 +3,8 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Pencil, Trash2 } from "lucide-react";
-import { TONE_STYLES } from "@/config/theme.config";
+import { DUE_STYLES, PRIORITY_STYLES, TONE_STYLES } from "@/config/theme.config";
+import { getDueInfo } from "@/lib/dates";
 import { getInitials } from "@/lib/initials";
 import type {
   BoardDensity,
@@ -15,6 +16,7 @@ interface KanbanCardProps {
   card: KanbanCardType;
   columnId: string;
   columns: KanbanColumn[];
+  today: string;
   density?: BoardDensity;
   spotlightState?: "active" | "dimmed" | "none";
   disableDrag?: boolean;
@@ -31,6 +33,7 @@ export function KanbanCard({
   card,
   columnId,
   columns,
+  today,
   density = "comfortable",
   spotlightState = "none",
   disableDrag = false,
@@ -56,6 +59,10 @@ export function KanbanCard({
   const stageStyle = TONE_STYLES[columns.find((col) => col.id === columnId)?.tone ?? "blue"];
   const isCompact = density === "compact";
   const gripId = `grip-${card.id}`;
+  const due = getDueInfo(card.dueDate, today, columns.at(-1)?.id === columnId);
+  const priorityStyle = PRIORITY_STYLES[card.priority];
+  const PriorityIcon = priorityStyle.icon;
+  const DueIcon = due ? DUE_STYLES[due.status].icon : null;
 
   function handleArticlePointerDown(event: React.PointerEvent<HTMLElement>) {
     if (disableDrag) return;
@@ -118,7 +125,12 @@ export function KanbanCard({
       data-testid={`card-${card.id}`}
       data-density={density}
       data-spotlight={spotlightState}
-      className={`kanban-surface group relative overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] select-none hover:bg-[var(--bg-card-hover)] ${
+      data-due={due?.status ?? "none"}
+      className={`kanban-surface group relative overflow-hidden rounded-xl border bg-[var(--bg-card)] ${
+        due?.status === "overdue"
+          ? "border-[color-mix(in_oklab,var(--danger)_45%,transparent)]"
+          : "border-[var(--border-subtle)]"
+      } select-none hover:bg-[var(--bg-card-hover)] ${
         isCompact ? "p-2.5 pl-3.5" : "p-4 pl-5"
       } ${disableDrag && !isOverlay ? "cursor-default" : "cursor-grab"} ${stateClasses}`}
     >
@@ -185,9 +197,36 @@ export function KanbanCard({
       )}
 
       <div
+        className={`flex flex-wrap items-center gap-1.5 ${disableDrag ? "" : "pl-7"} ${
+          isCompact ? "mt-1.5" : "mt-3"
+        }`}
+      >
+        <span
+          data-testid={`priority-${card.id}`}
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${priorityStyle.className}`}
+        >
+          <PriorityIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          {priorityStyle.label}
+          <span className="sr-only"> priority</span>
+        </span>
+        {due && DueIcon && (
+          <span
+            data-testid={`due-${card.id}`}
+            title={due.fullDate}
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${DUE_STYLES[due.status].className}`}
+          >
+            <DueIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            <time dateTime={card.dueDate}>
+              {due.status === "done" ? `Due ${due.label}` : due.label}
+            </time>
+          </span>
+        )}
+      </div>
+
+      <div
         className={`flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] ${
           disableDrag ? "" : "pl-7"
-        } ${isCompact ? "mt-2 pt-2" : "mt-3.5 pt-3"}`}
+        } ${isCompact ? "mt-2 pt-2" : "mt-3 pt-3"}`}
       >
         <div className="flex min-w-0 items-center gap-2">
           <span

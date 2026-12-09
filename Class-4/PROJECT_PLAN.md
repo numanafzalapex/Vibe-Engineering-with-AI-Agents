@@ -187,6 +187,17 @@ Class 4/
   - [x] Dashboard KPI tiles, insights, stage breakdown, and per-person stage mix use status colors with readable contrast in both modes.
   - [x] All unit tests, typecheck, lint, production build, and Playwright E2E tests pass after Phase 10 changes.
 
+### Phase 11: Priority, Due Dates, and Deadline Tracking
+- **Deliverables**: `priority` and `dueDate` card fields, `lib/dates.ts`, dialog inputs, card and column indicators, toolbar focus filters, Dashboard Deadlines panel and overdue insight, standup overdue count.
+- **Success Criteria**:
+  - [x] Cards carry a priority (High, Medium, Low) and an optional due date, set in the add and edit dialog; undo covers both.
+  - [x] Each card shows its priority and due status (overdue, due today, due soon, later, finished) with icon, text, and status color.
+  - [x] Columns show an overdue count; the standup bar shows the speaker's overdue count.
+  - [x] Toolbar focus filters for Overdue, Due soon, and High priority, with live counts.
+  - [x] Dashboard shows deadline counts, the next deadlines, and an overdue insight that filters the board.
+  - [x] Dummy due dates are relative to today; the page renders per request so server and browser agree on the day.
+  - [x] All unit tests, typecheck, lint, production build, and Playwright E2E tests pass after Phase 11 changes.
+
 ---
 
 ## 6. Timeline & Milestones
@@ -206,7 +217,7 @@ Class 4/
 | :--- | :--- | :--- |
 | Drag-and-drop flakiness in automated tests or React 19 hydration mismatches | Medium | Use `@dnd-kit` with pointer activation distance constraint, deterministic IDs in dummy data, and explicit `DragOverlay`; test both pointer drag and accessible move path in Playwright. |
 | Contrast loss in Day or Night mode | High | Use Material 3 tonal surface pairs validated for WCAG AA (>= 4.5:1 text, >= 3:1 UI borders/icons) and `forced-colors` fallbacks. |
-| Scope creep | Medium | Enforce strict adherence to `agents.md`: only the listed features, no persistence, no login, no archive, no extra card fields. |
+| Scope creep | Medium | Enforce strict adherence to `agents.md`: only the listed features, no persistence, no login, no archive, no card fields beyond those listed. |
 | PowerShell script policy blocking `npm` | Low | Invoke `npm.cmd` and `npx.cmd` in Windows automation commands; document standard `npm` commands cleanly for users. |
 
 ---

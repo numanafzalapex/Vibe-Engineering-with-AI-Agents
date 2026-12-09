@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import {
+  CalendarX2,
   ChevronsLeftRight,
   ChevronsRightLeft,
   Pencil,
@@ -26,6 +27,8 @@ interface KanbanColumnProps {
   column: KanbanColumnType;
   cards: KanbanCardType[];
   totalColumnCount: number;
+  overdueCount: number;
+  today: string;
   columnAssignees: string[];
   selectedAssignee: string;
   isFiltered: boolean;
@@ -45,6 +48,8 @@ export function KanbanColumn({
   column,
   cards,
   totalColumnCount,
+  overdueCount,
+  today,
   columnAssignees,
   selectedAssignee,
   isFiltered,
@@ -246,33 +251,44 @@ export function KanbanColumn({
         </div>
       </div>
 
-      {!isCollapsed && columnAssignees.length > 0 && (
-        <div
-          role="group"
-          aria-label={`People working in ${column.title}`}
-          className="flex items-center px-4 pb-2"
-        >
-          {columnAssignees.slice(0, MAX_AVATARS).map((person) => {
-            const active = selectedAssignee === person;
-            return (
-              <button
-                key={person}
-                type="button"
-                onClick={() => onSelectAssignee(active ? "" : person)}
-                aria-pressed={active}
-                aria-label={`Filter board to ${person}`}
-                title={person}
-                className={`-ml-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full border-2 text-[10px] font-bold first:ml-0 transition-transform hover:z-10 hover:-translate-y-0.5 ${
-                  toneStyle.avatarClass
-                } ${active ? "border-[var(--accent)]" : "border-[var(--bg-canvas)]"}`}
-              >
-                {getInitials(person)}
-              </button>
-            );
-          })}
-          {extraAssignees > 0 && (
-            <span className="-ml-1.5 inline-flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-[var(--bg-canvas)] bg-[var(--bg-pill)] px-1 text-[10px] font-bold text-[var(--text-secondary)]">
-              +{extraAssignees}
+      {!isCollapsed && (columnAssignees.length > 0 || overdueCount > 0) && (
+        <div className="flex items-center justify-between gap-2 px-4 pb-2">
+          <div
+            role="group"
+            aria-label={`People working in ${column.title}`}
+            className="flex items-center"
+          >
+            {columnAssignees.slice(0, MAX_AVATARS).map((person) => {
+              const active = selectedAssignee === person;
+              return (
+                <button
+                  key={person}
+                  type="button"
+                  onClick={() => onSelectAssignee(active ? "" : person)}
+                  aria-pressed={active}
+                  aria-label={`Filter board to ${person}`}
+                  title={person}
+                  className={`-ml-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full border-2 text-[10px] font-bold first:ml-0 transition-transform hover:z-10 hover:-translate-y-0.5 ${
+                    toneStyle.avatarClass
+                  } ${active ? "border-[var(--accent)]" : "border-[var(--bg-canvas)]"}`}
+                >
+                  {getInitials(person)}
+                </button>
+              );
+            })}
+            {extraAssignees > 0 && (
+              <span className="-ml-1.5 inline-flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-[var(--bg-canvas)] bg-[var(--bg-pill)] px-1 text-[10px] font-bold text-[var(--text-secondary)]">
+                +{extraAssignees}
+              </span>
+            )}
+          </div>
+          {overdueCount > 0 && (
+            <span
+              data-testid={`overdue-count-${column.id}`}
+              className="inline-flex h-6 items-center gap-1 rounded-full bg-[var(--danger-soft)] px-2 text-[11px] font-bold text-[var(--danger)] tabular-nums"
+            >
+              <CalendarX2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {overdueCount} overdue
             </span>
           )}
         </div>
@@ -300,6 +316,7 @@ export function KanbanColumn({
                       card={card}
                       columnId={column.id}
                       columns={allColumns}
+                      today={today}
                       density={density}
                       spotlightState={
                         !spotlightAssignee

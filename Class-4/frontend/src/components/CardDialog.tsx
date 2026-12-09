@@ -3,8 +3,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { BOARD_CONFIG } from "@/config/board.config";
+import { PRIORITY_ORDER, PRIORITY_STYLES } from "@/config/theme.config";
 import { useModalDialog } from "@/lib/useModalDialog";
-import type { KanbanCard, KanbanColumn } from "@/types/kanban";
+import type { KanbanCard, KanbanColumn, Priority } from "@/types/kanban";
+
+export type CardFields = Omit<KanbanCard, "id">;
 
 export type CardDialogState =
   | { mode: "create"; column: KanbanColumn; defaultAssignee?: string }
@@ -13,18 +16,8 @@ export type CardDialogState =
 interface CardDialogProps {
   dialogState: CardDialogState | null;
   onClose: () => void;
-  onCreateCard: (input: {
-    columnId: string;
-    title: string;
-    details: string;
-    assignee: string;
-  }) => void;
-  onUpdateCard: (input: {
-    cardId: string;
-    title: string;
-    details: string;
-    assignee: string;
-  }) => void;
+  onCreateCard: (input: CardFields & { columnId: string }) => void;
+  onUpdateCard: (input: CardFields & { cardId: string }) => void;
 }
 
 interface CardDialogFormProps {
@@ -51,6 +44,7 @@ function CardDialogForm({
   const assigneeId = useId();
   const assigneeErrorId = useId();
   const assigneesListId = useId();
+  const dueDateId = useId();
 
   const initialTitle = dialogState.mode === "edit" ? dialogState.card.title : "";
   const initialDetails =
@@ -63,6 +57,12 @@ function CardDialogForm({
   const [title, setTitle] = useState(initialTitle);
   const [details, setDetails] = useState(initialDetails);
   const [assignee, setAssignee] = useState(initialAssignee);
+  const [priority, setPriority] = useState<Priority>(
+    dialogState.mode === "edit" ? dialogState.card.priority : "medium"
+  );
+  const [dueDate, setDueDate] = useState(
+    dialogState.mode === "edit" ? dialogState.card.dueDate : ""
+  );
   const [touched, setTouched] = useState({ title: false, assignee: false });
   const [submitted, setSubmitted] = useState(false);
 
@@ -94,6 +94,8 @@ function CardDialogForm({
         title,
         details,
         assignee,
+        priority,
+        dueDate,
       });
     } else {
       onUpdateCard({
@@ -101,6 +103,8 @@ function CardDialogForm({
         title,
         details,
         assignee,
+        priority,
+        dueDate,
       });
     }
     onRequestClose();
@@ -218,6 +222,60 @@ function CardDialogForm({
               Please assign a responsible person.
             </p>
           )}
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <fieldset>
+            <legend className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
+              Priority
+            </legend>
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] p-1">
+              {PRIORITY_ORDER.map((level) => {
+                const style = PRIORITY_STYLES[level];
+                const Icon = style.icon;
+                return (
+                  <label
+                    key={level}
+                    className={`relative inline-flex min-h-[36px] cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--accent)] ${
+                      priority === level
+                        ? style.className
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="priority"
+                      value={level}
+                      checked={priority === level}
+                      onChange={() => setPriority(level)}
+                      data-testid={`priority-${level}`}
+                      className="sr-only"
+                    />
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {style.label}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <div>
+            <label
+              htmlFor={dueDateId}
+              className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]"
+            >
+              Due date <span className="font-normal text-[var(--text-muted)]">(optional)</span>
+            </label>
+            <input
+              id={dueDateId}
+              name="dueDate"
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              data-testid="due-date-input"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-input)] px-3.5 py-2 text-base text-[var(--text-primary)]"
+            />
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-3 border-t border-[var(--border-subtle)] pt-4">

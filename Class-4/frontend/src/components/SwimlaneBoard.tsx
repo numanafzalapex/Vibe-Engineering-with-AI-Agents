@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { KanbanCard } from "@/components/KanbanCard";
 import { PERSON_AVATAR_CLASS, TONE_STYLES } from "@/config/theme.config";
-import { groupCardsByAssignee } from "@/lib/analytics";
+import { groupCardsByAssignee, type CardFilter } from "@/lib/analytics";
 import { getInitials } from "@/lib/initials";
 import type {
   BoardDensity,
@@ -14,8 +14,7 @@ import type {
 
 interface SwimlaneBoardProps {
   state: BoardState;
-  searchQuery: string;
-  selectedAssignee: string;
+  filter: CardFilter;
   density: BoardDensity;
   spotlightAssignee: string | null;
   onAddCardForAssignee: (column: KanbanColumn, assignee: string) => void;
@@ -26,8 +25,7 @@ interface SwimlaneBoardProps {
 
 export function SwimlaneBoard({
   state,
-  searchQuery,
-  selectedAssignee,
+  filter,
   density,
   spotlightAssignee,
   onAddCardForAssignee,
@@ -35,7 +33,7 @@ export function SwimlaneBoard({
   onDeleteCard,
   onMoveCardToColumn,
 }: SwimlaneBoardProps) {
-  const rows = groupCardsByAssignee(state, searchQuery, selectedAssignee);
+  const rows = groupCardsByAssignee(state, filter);
 
   if (rows.length === 0) {
     return (
@@ -128,6 +126,7 @@ export function SwimlaneBoard({
                               card={card}
                               columnId={column.id}
                               columns={state.columns}
+                              today={filter.today}
                               density={density}
                               spotlightState={spotlightState}
                               disableDrag
