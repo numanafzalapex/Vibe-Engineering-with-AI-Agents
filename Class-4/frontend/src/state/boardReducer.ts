@@ -215,6 +215,7 @@ export interface BoardHistory {
 
 export type HistoryAction =
   | BoardAction
+  | { type: "LOAD_STATE"; state: BoardState }
   | { type: "UNDO" }
   | {
       type: "PREVIEW_MOVE";
@@ -238,6 +239,8 @@ export function historyReducer(
   action: HistoryAction
 ): BoardHistory {
   switch (action.type) {
+    case "LOAD_STATE":
+      return { past: [], present: action.state };
     case "UNDO": {
       const previous = history.past.at(-1);
       if (!previous) return history;

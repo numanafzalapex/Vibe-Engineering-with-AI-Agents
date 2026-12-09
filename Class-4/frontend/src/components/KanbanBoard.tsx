@@ -53,6 +53,7 @@ import {
 } from "@/lib/analytics";
 import { getDueInfo } from "@/lib/dates";
 import { applyColorSchemeMeta } from "@/lib/theme";
+import { loadBoard, saveBoard } from "@/lib/boardApi";
 import {
   createInitialHistory,
   findColumnByCardId,
@@ -143,7 +144,7 @@ const FOCUS_ANNOUNCEMENTS: Record<FocusFilter, string> = {
 };
 
 /** `today` (YYYY-MM-DD) comes from the server so due labels match during hydration. */
-export function KanbanBoard({ today }: { today: string }) {
+export function KanbanBoard({ today, userEmail, userId, onSignOut }: { today: string; userEmail?: string; userId?: string; onSignOut?: () => void }) {
   const [history, dispatch] = useReducer(historyReducer, today, createInitialHistory);
   const state = history.present;
   const canUndo = history.past.length > 0;
@@ -170,6 +171,28 @@ export function KanbanBoard({ today }: { today: string }) {
   const [speakerIndex, setSpeakerIndex] = useState(0);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const hydratedRef = useRef(false);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    loadBoard(userId).then((saved) => {
+      if (cancelled) return;
+      if (saved) dispatch({ type: "LOAD_STATE", state: saved });
+      else void saveBoard(userId, history.present);
+      hydratedRef.current = true;
+    }).catch(() => {
+      if (!cancelled) hydratedRef.current = true;
+    });
+    return () => { cancelled = true; };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !hydratedRef.current) return;
+    void saveBoard(userId, state).catch(() => {
+      setAnnouncement("Your change could not be saved. Please try again.");
+    });
+  }, [state, userId]);
 
   const handleUndo = useCallback(() => {
     dispatch({ type: "UNDO" });
@@ -463,6 +486,8 @@ export function KanbanBoard({ today }: { today: string }) {
       </a>
 
       <HeaderBar
+        userEmail={userEmail}
+        onSignOut={onSignOut}
         activeView={activeView}
         onSelectView={setActiveView}
         totalCards={metrics.totalCards}

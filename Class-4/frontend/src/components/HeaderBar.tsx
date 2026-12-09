@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   BarChart3,
   Columns3,
@@ -36,6 +36,8 @@ interface HeaderBarProps {
   onUndo: () => void;
   themePreference: ThemePreference;
   onSelectTheme: (preference: ThemePreference) => void;
+  userEmail?: string;
+  onSignOut?: () => void;
 }
 
 export function HeaderBar({
@@ -50,9 +52,12 @@ export function HeaderBar({
   onUndo,
   themePreference,
   onSelectTheme,
+  userEmail,
+  onSignOut,
 }: HeaderBarProps) {
   const boardTabRef = useRef<HTMLButtonElement>(null);
   const dashboardTabRef = useRef<HTMLButtonElement>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   function handleTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
     if (
@@ -97,6 +102,7 @@ export function HeaderBar({
               {BOARD_CONFIG.boardSubtitle}
             </p>
           </div>
+
         </div>
 
         <nav
@@ -240,6 +246,33 @@ export function HeaderBar({
               );
             })}
           </div>
+
+          {userEmail && onSignOut && (
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                aria-label="Open account menu"
+                aria-expanded={accountOpen}
+                onClick={() => setAccountOpen((open) => !open)}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--accent-soft)] text-sm font-bold text-[var(--accent-ink)] shadow-sm transition hover:border-[var(--border-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              >
+                {userEmail[0]?.toUpperCase() ?? "U"}
+              </button>
+              {accountOpen && (
+                <div className="absolute right-0 top-[calc(100%+0.6rem)] z-50 w-64 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-dialog)] p-3 shadow-xl backdrop-blur-xl">
+                  <p className="truncate px-2 py-1 text-sm font-semibold text-[var(--text-primary)]">{userEmail}</p>
+                  <div className="my-2 border-t border-[var(--border-subtle)]" />
+                  <button
+                    type="button"
+                    onClick={onSignOut}
+                    className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </header>
