@@ -53,6 +53,8 @@ import {
 } from "@/lib/analytics";
 import { getDueInfo } from "@/lib/dates";
 import { applyColorSchemeMeta } from "@/lib/theme";
+import { loadBoard, saveBoard } from "@/lib/boardApi";
+import { supabase } from "@/lib/supabase";
 import {
   createInitialHistory,
   findColumnByCardId,
@@ -143,7 +145,7 @@ const FOCUS_ANNOUNCEMENTS: Record<FocusFilter, string> = {
 };
 
 /** `today` (YYYY-MM-DD) comes from the server so due labels match during hydration. */
-export function KanbanBoard({ today }: { today: string }) {
+export function KanbanBoard({ today, userEmail, userId, onSignOut }: { today: string; userEmail?: string; userId?: string; onSignOut?: () => void }) {
   const [history, dispatch] = useReducer(historyReducer, today, createInitialHistory);
   const state = history.present;
   const canUndo = history.past.length > 0;
@@ -170,6 +172,43 @@ export function KanbanBoard({ today }: { today: string }) {
   const [speakerIndex, setSpeakerIndex] = useState(0);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const hydratedRef = useRef(false);
+  const [initializing, setInitializing] = useState(Boolean(userId));
+
+  useEffect(() => {
+    if (!userId) {
+      setInitializing(false);
+      return;
+    }
+    let cancelled = false;
+    Promise.all([supabase.auth.getUser(), loadBoard(userId)])
+      .then(([{ data }, saved]) => {
+        if (cancelled) return;
+        const savedTheme = data.user?.user_metadata?.theme_preference;
+        if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") {
+          setThemePreference(savedTheme);
+          applyColorSchemeMeta(savedTheme);
+        }
+        if (saved) dispatch({ type: "LOAD_STATE", state: saved });
+        else void saveBoard(userId, history.present);
+        hydratedRef.current = true;
+        setInitializing(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          hydratedRef.current = true;
+          setInitializing(false);
+        }
+      });
+    return () => { cancelled = true; };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !hydratedRef.current) return;
+    void saveBoard(userId, state).catch(() => {
+      setAnnouncement("Your change could not be saved. Please try again.");
+    });
+  }, [state, userId]);
 
   const handleUndo = useCallback(() => {
     dispatch({ type: "UNDO" });
@@ -209,6 +248,11 @@ export function KanbanBoard({ today }: { today: string }) {
   function handleSelectTheme(preference: ThemePreference) {
     setThemePreference(preference);
     applyColorSchemeMeta(preference);
+    if (userId) {
+      void supabase.auth.updateUser({
+        data: { theme_preference: preference },
+      });
+    }
     const label = THEME_OPTIONS.find((o) => o.value === preference)?.label;
     setAnnouncement(`Theme set to ${label}.`);
   }
@@ -367,6 +411,14 @@ export function KanbanBoard({ today }: { today: string }) {
 
   const handleDismissSnackbar = useCallback(() => setDeletedSnapshot(null), []);
 
+  if (initializing) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-sm font-semibold text-[var(--text-secondary)]">
+        Loading your workspace...
+      </main>
+    );
+  }
+
   function handleMoveCardToColumn(cardId: string, targetColumnId: string) {
     const card = state.cards[cardId];
     const targetCol = state.columns.find((c) => c.id === targetColumnId);
@@ -463,6 +515,8 @@ export function KanbanBoard({ today }: { today: string }) {
       </a>
 
       <HeaderBar
+        userEmail={userEmail}
+        onSignOut={onSignOut}
         activeView={activeView}
         onSelectView={setActiveView}
         totalCards={metrics.totalCards}
