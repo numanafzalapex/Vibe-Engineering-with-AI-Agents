@@ -1,10 +1,8 @@
 
-# Environment variables and secrets
+# Environment variables
 .env
 .env.*
-.env.example
-
-*.tsbuildinfo
+!.env.example
 
 # Dependencies
 node_modules/
@@ -13,6 +11,5 @@ node_modules/
 .next/
 out/
 
-# Build files
-dist/
-build/
+# TypeScript
+*.tsbuildinfo
