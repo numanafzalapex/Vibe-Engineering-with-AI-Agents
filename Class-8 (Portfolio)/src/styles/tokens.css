@@ -1,0 +1,174 @@
+:root {
+  color-scheme: light dark;
+  --accent-base: #ca4d3c;
+  --light-canvas: #f2efec;
+  --dark-canvas: #312d2a;
+
+  /* Light Mode Defaults (also applied via [data-theme="light"]) */
+  --bg: #f2efec;
+  --surface: #f2efec;
+  --surface-elevated: #f7f5f3;
+  --surface-pure: #ffffff;
+
+  --text-primary: #312d2a;
+  --text-secondary: #665e58;
+  --text-inverse: #ffffff;
+
+  --accent: #ca4d3c;
+  --accent-text: #b03e2f;
+  --accent-hover: #b84232;
+  --accent-pressed: #9f3729;
+  --accent-soft: rgba(202, 77, 60, 0.12);
+  --accent-shadow: rgba(202, 77, 60, 0.28);
+
+  --shadow-dark: rgba(49, 45, 42, 0.16);
+  --shadow-light: rgba(255, 255, 255, 0.92);
+
+  --neu-raised:
+    8px 8px 18px var(--shadow-dark),
+    -8px -8px 18px var(--shadow-light);
+  --neu-raised-sm:
+    4px 4px 10px var(--shadow-dark),
+    -4px -4px 10px var(--shadow-light);
+  --neu-raised-hover:
+    11px 11px 22px var(--shadow-dark),
+    -11px -11px 22px var(--shadow-light);
+  --neu-raised-lg:
+    14px 14px 28px var(--shadow-dark),
+    -14px -14px 28px var(--shadow-light);
+  --neu-inset:
+    inset 5px 5px 10px var(--shadow-dark),
+    inset -5px -5px 10px var(--shadow-light);
+  --neu-inset-sm:
+    inset 3px 3px 6px var(--shadow-dark),
+    inset -3px -3px 6px var(--shadow-light);
+
+  --border-subtle: rgba(49, 45, 42, 0.07);
+  --border-strong: rgba(49, 45, 42, 0.14);
+  --focus-ring: 0 0 0 3px rgba(202, 77, 60, 0.45);
+  --backdrop-bg: rgba(49, 45, 42, 0.45);
+
+  --scrollbar-track: #e6e1dc;
+  --scrollbar-thumb: #847a72;
+
+  /* Status tokens (accessible on both light/dark) */
+  --status-ai: #1f7a4c;
+  --status-fallback: #b06212;
+
+  /* Radius & Layout */
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
+  --container-max: 1160px;
+  --nav-height: 76px;
+
+  /* Fonts */
+  --font-sans: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Native CSS fallback when JS hasn't set data-theme */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #312d2a;
+    --surface: #312d2a;
+    --surface-elevated: #36322e;
+    --surface-pure: #3c3733;
+    --text-primary: #ffffff;
+    --text-secondary: #c8c1bb;
+    --text-inverse: #ffffff;
+    --accent: #ca4d3c;
+    --accent-text: #e87868;
+    --accent-hover: #d85b4a;
+    --accent-pressed: #b03e2f;
+    --accent-soft: rgba(202, 77, 60, 0.22);
+    --accent-shadow: rgba(202, 77, 60, 0.36);
+    --shadow-dark: rgba(20, 17, 15, 0.65);
+    --shadow-light: rgba(74, 68, 63, 0.48);
+    --neu-raised:
+      8px 8px 18px var(--shadow-dark),
+      -7px -7px 16px var(--shadow-light);
+    --neu-raised-sm:
+      4px 4px 10px var(--shadow-dark),
+      -4px -4px 9px var(--shadow-light);
+    --neu-raised-hover:
+      11px 11px 24px var(--shadow-dark),
+      -9px -9px 20px var(--shadow-light);
+    --neu-raised-lg:
+      14px 14px 30px var(--shadow-dark),
+      -10px -10px 22px var(--shadow-light);
+    --neu-inset:
+      inset 5px 5px 10px var(--shadow-dark),
+      inset -4px -4px 9px var(--shadow-light);
+    --neu-inset-sm:
+      inset 3px 3px 6px var(--shadow-dark),
+      inset -3px -3px 6px var(--shadow-light);
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --focus-ring: 0 0 0 3px rgba(232, 120, 104, 0.55);
+    --backdrop-bg: rgba(15, 13, 12, 0.65);
+    --scrollbar-track: #262220;
+    --scrollbar-thumb: #847a72;
+    --status-ai: #4ec98c;
+    --status-fallback: #f0b15a;
+  }
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']),
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']),
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #312d2a;
+  --surface: #312d2a;
+  --surface-elevated: #36322e;
+  --surface-pure: #3c3733;
+
+  --text-primary: #ffffff;
+  --text-secondary: #c8c1bb;
+  --text-inverse: #ffffff;
+
+  --accent: #ca4d3c;
+  --accent-text: #e87868;
+  --accent-hover: #d85b4a;
+  --accent-pressed: #b03e2f;
+  --accent-soft: rgba(202, 77, 60, 0.22);
+  --accent-shadow: rgba(202, 77, 60, 0.36);
+
+  --shadow-dark: rgba(20, 17, 15, 0.65);
+  --shadow-light: rgba(74, 68, 63, 0.48);
+
+  --neu-raised:
+    8px 8px 18px var(--shadow-dark),
+    -7px -7px 16px var(--shadow-light);
+  --neu-raised-sm:
+    4px 4px 10px var(--shadow-dark),
+    -4px -4px 9px var(--shadow-light);
+  --neu-raised-hover:
+    11px 11px 24px var(--shadow-dark),
+    -9px -9px 20px var(--shadow-light);
+  --neu-raised-lg:
+    14px 14px 30px var(--shadow-dark),
+    -10px -10px 22px var(--shadow-light);
+  --neu-inset:
+    inset 5px 5px 10px var(--shadow-dark),
+    inset -4px -4px 9px var(--shadow-light);
+  --neu-inset-sm:
+    inset 3px 3px 6px var(--shadow-dark),
+    inset -3px -3px 6px var(--shadow-light);
+
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --focus-ring: 0 0 0 3px rgba(232, 120, 104, 0.55);
+  --backdrop-bg: rgba(15, 13, 12, 0.65);
+
+  --scrollbar-track: #262220;
+  --scrollbar-thumb: #847a72;
+
+  --status-ai: #4ec98c;
+  --status-fallback: #f0b15a;
+}
