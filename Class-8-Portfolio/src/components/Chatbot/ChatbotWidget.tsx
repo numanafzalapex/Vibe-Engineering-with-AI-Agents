@@ -109,11 +109,41 @@ export function ChatbotWidget({ isOpen, onOpen, onClose }: ChatbotWidgetProps) {
         body: JSON.stringify({ messages: payload }),
       });
 
-      const data = (await res.json()) as {
-        reply?: string;
-        mode?: 'ai' | 'fallback';
-        error?: string;
-      };
+      const contentType = res.headers.get('content-type') || '';
+      let data: { reply?: string; mode?: 'ai' | 'fallback'; error?: string } = {};
+      let streamedReply = '';
+
+      if (contentType.includes('text/event-stream') && res.body) {
+        setMode('ai');
+        const assistantId = `a-${Date.now()}`;
+        setMessages((prev) => [...prev, { id: assistantId, role: 'assistant', content: '' }]);
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+          const events = buffer.split('\n\n');
+          buffer = events.pop() || '';
+          for (const event of events) {
+            const line = event.split('\n').find((item) => item.startsWith('data: '));
+            if (!line) continue;
+            const payload = line.slice(6);
+            if (payload === '[DONE]') continue;
+            const chunk = JSON.parse(payload) as { content?: string; error?: string };
+            if (chunk.error) throw new Error(chunk.error);
+            streamedReply += chunk.content || '';
+            setMessages((prev) => prev.map((msg) =>
+              msg.id === assistantId ? { ...msg, content: streamedReply } : msg
+            ));
+          }
+          if (done) break;
+        }
+        if (!streamedReply) throw new Error('The assistant returned an empty response.');
+        return;
+      }
+
+      data = (await res.json()) as { reply?: string; mode?: 'ai' | 'fallback'; error?: string };
 
       if (!res.ok || !data.reply) {
         throw new Error(data.error || 'Could not reach the assistant right now.');

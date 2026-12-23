@@ -81,7 +81,7 @@ async function callOpenRouter(
   apiKey: string,
   model: string,
   messages: IncomingMessage[]
-): Promise<string | null> {
+): Promise<ReadableStream<Uint8Array> | null> {
   const openrouter = new OpenRouter({ apiKey });
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
@@ -101,15 +101,30 @@ async function callOpenRouter(
       { signal: controller.signal }
     );
 
-    let response = '';
-    for await (const chunk of stream) {
-      const content = chunk.choices?.[0]?.delta?.content;
-      if (typeof content === 'string' && content) {
-        response += content;
-      }
-    }
-
-    return response.trim() || null;
+    const encoder = new TextEncoder();
+    return new ReadableStream<Uint8Array>({
+      async start(controller) {
+        try {
+          for await (const chunk of stream) {
+            const content = chunk.choices?.[0]?.delta?.content;
+            if (typeof content === 'string' && content) {
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content })}\n\n`));
+            }
+          }
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+          controller.close();
+        } catch {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: 'AI stream interrupted.' })}\n\n`));
+          controller.close();
+        } finally {
+          clearTimeout(timeout);
+        }
+      },
+      cancel() {
+        controller.abort();
+        clearTimeout(timeout);
+      },
+    });
   } catch (err) {
     console.error('[chat] OpenRouter error:', err instanceof Error ? err.message : 'unknown');
     return null;
@@ -258,7 +273,16 @@ export async function POST(req: NextRequest) {
   let aiReply: string | null = null;
 
   if ((providerPref === 'openrouter' || providerPref === 'auto') && openrouterKey) {
-    aiReply = await callOpenRouter(openrouterKey, customModel || 'openrouter/free', messages);
+    const stream = await callOpenRouter(openrouterKey, customModel || 'openrouter/free', messages);
+    if (stream) {
+      return new Response(stream, {
+        headers: {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+        },
+      });
+    }
   }
 
   if (!aiReply && (providerPref === 'gemini' || providerPref === 'auto') && geminiKey) {
