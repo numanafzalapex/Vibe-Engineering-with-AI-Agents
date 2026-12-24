@@ -1,0 +1,3 @@
+import { Bot, Sparkles } from "lucide-react";
+import { AppPage } from "@/components/app-page";
+export default function AssistantPage() { return <AppPage title="Trip assistant" description="A context-aware helper for notes, spending questions, and settlement summaries."><div className="assistant-page"><div className="assistant-large-icon"><Bot size={30}/></div><span className="hero-kicker"><Sparkles size={14}/> Coming together</span><h2>Tell me what happened.</h2><p>Try “I paid 2,400 for dinner with Ayesha and Hamza.” I’ll prepare a reviewable expense draft before anything is saved.</p><textarea placeholder="Describe an expense, ask about spending, or draft a settlement summary…" rows={5}/><button className="primary-button">Prepare draft</button></div></AppPage>; }
