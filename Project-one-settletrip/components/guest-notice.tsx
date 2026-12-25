@@ -1,2 +1,2 @@
-"use client"; import Link from "next/link"; import {useEffect,useState} from "react"; import {createClient} from "@/lib/supabase/client"; import {TripSelector} from "@/components/trip-selector";
-export function GuestNotice(){const[g,setG]=useState(false);useEffect(()=>{createClient().auth.getUser().then(({data})=>setG(!data.user))},[]);return <><TripSelector/>{g&&<div className="guest-notice"><span>Guest mode: data is saved only on this device.</span><Link href="/login">Sign in to save history across devices</Link></div>}</>}
+"use client"; import Link from "next/link"; import {useAuthSession} from "@/components/auth-session"; import {TripSelector} from "@/components/trip-selector";
+export function GuestNotice(){const{user,loading}=useAuthSession();return <><TripSelector/>{!loading&&!user&&<div className="guest-notice"><span>Guest mode: data is saved only on this device.</span><Link href="/login">Sign in to save history across devices</Link></div>}</>}

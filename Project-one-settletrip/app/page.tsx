@@ -2,41 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Bell, Bot, ChevronDown, CircleDollarSign, Home as HomeIcon, MapPin, MessageCircle, Moon, Plus, ReceiptText, Sun, Users, WalletCards } from "lucide-react";
+import { ArrowUpRight, Bell, Bot, ChevronDown, CircleDollarSign, Home as HomeIcon, MapPin, MessageCircle, Plus, ReceiptText, Users, WalletCards } from "lucide-react";
 import { GuestNotice } from "@/components/guest-notice";
+import { ProfileMenu } from "@/components/profile-menu";
+import { guestExpenses, guestTrips } from "@/lib/guest-storage";
 
-type Expense = { id: string; title: string; category: string; amount: number; currency: string; expense_date: string; status: string };
+type Expense = { id: string; title: string; category: string; amount: number; currency: string; expense_date: string; status: string; trip_id: string };
 type Trip = { id: string; name: string; currency: string; start_date: string; end_date: string | null };
 type Dash = { trips: Trip[]; expenses: Expense[]; total: number; pending: number };
-
-function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    setDark(document.documentElement.dataset.theme === "dark");
-  }, []);
-
-  function toggle() {
-    const next = dark ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem("settletrip-theme", next);
-    setDark(!dark);
-  }
-
-  return <button className="theme-toggle" onClick={toggle}>{dark ? <Moon size={15} /> : <Sun size={15} />}<span>{dark ? "Dark" : "Light"}</span></button>;
-}
-
-function ProfileMenu() {
-  const [open, setOpen] = useState(false);
-
-  async function signOut() {
-    const { createClient } = await import("@/lib/supabase/client");
-    await createClient().auth.signOut();
-    location.assign("/login");
-  }
-
-  return <div className="profile-menu"><button className="avatar avatar-button" onClick={() => setOpen(!open)} aria-label="Open profile menu">ME</button>{open && <div className="profile-dropdown"><strong>Signed in</strong><ThemeToggle /><button onClick={signOut}>Sign out</button></div>}</div>;
-}
 
 function Nav({ children }: { children: React.ReactNode }) {
   return <div className="app-shell"><aside className="sidebar"><Link className="brand" href="/"><span className="brand-mark">S</span><span>SettleTrip</span></Link><nav><p className="nav-label">Workspace</p><Link className="nav-item active" href="/"><WalletCards size={18} />Dashboard</Link><Link className="nav-item" href="/trips"><MapPin size={18} />Trips</Link><Link className="nav-item" href="/expenses"><ReceiptText size={18} />Expenses</Link><Link className="nav-item" href="/settle"><CircleDollarSign size={18} />Settle up</Link><Link className="nav-item" href="/users"><Users size={18} />People</Link><Link className="nav-item" href="/assistant"><Bot size={18} />Assistant</Link></nav></aside><main className="main-content"><header className="topbar"><div className="mobile-brand"><span className="brand-mark">S</span>SettleTrip</div><div className="topbar-actions"><button className="icon-button" aria-label="Notifications"><Bell size={18} /></button><ProfileMenu /></div></header><GuestNotice />{children}</main><nav className="bottom-nav"><Link className="nav-item active" href="/"><HomeIcon size={19} />Home</Link><Link className="nav-item" href="/trips"><MapPin size={19} />Trips</Link><Link className="nav-item" href="/expenses"><Plus size={22} />Add</Link><Link className="nav-item" href="/assistant"><Bot size={19} />AI</Link><Link className="nav-item" href="/settle"><CircleDollarSign size={19} />Settle</Link></nav></div>;
@@ -47,11 +20,22 @@ export default function Home() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    function loadGuestDashboard() {
+      const trips = guestTrips.all() as Trip[];
+      const expenses = guestExpenses.all() as Expense[];
+      const selectedId = localStorage.getItem("settletrip-selected-trip") || "";
+      const visibleTrips = selectedId ? trips.filter((trip) => trip.id === selectedId) : trips;
+      const visibleExpenses = selectedId ? expenses.filter((expense) => expense.trip_id === selectedId) : expenses;
+      const total = visibleExpenses.reduce((sum, expense) => sum + Number(expense.amount), 0);
+      setDashboard({ trips: visibleTrips, expenses: visibleExpenses.slice(0, 8), total, pending: visibleExpenses.filter((expense) => expense.status === "pending").reduce((sum, expense) => sum + Number(expense.amount), 0) });
+    }
+
     fetch("/api/dashboard").then(async (response) => {
       const result = await response.json();
       if (response.ok) setDashboard(result.data);
+      else if (response.status === 401) loadGuestDashboard();
       else setError(result.error || "Unable to load dashboard");
-    }).catch(() => setError("Unable to load dashboard"));
+    }).catch(() => loadGuestDashboard());
   }, []);
 
   const currency = dashboard.trips[0]?.currency || "";
