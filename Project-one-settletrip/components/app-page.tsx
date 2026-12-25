@@ -2,6 +2,7 @@
 import Link from "next/link"; import { usePathname } from "next/navigation";
 import { ArrowLeft, Bot, CircleDollarSign, Compass, Home, ReceiptText, Users, WalletCards, Plus } from "lucide-react";
 import { GuestNotice } from "@/components/guest-notice";
+import { TripSelector } from "@/components/trip-selector";
 
 const links = [["/", "Dashboard", WalletCards], ["/trips", "Trips", Compass], ["/expenses", "Expenses", ReceiptText], ["/settle", "Settle up", CircleDollarSign], ["/users", "People", Users], ["/assistant", "Assistant", Bot]] as const;
 export function AppPage({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {

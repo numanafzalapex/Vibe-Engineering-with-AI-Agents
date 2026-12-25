@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
-  const tripId = new URL(request.url).searchParams.get("trip_id");
+  const tripId = new URL(request.url).searchParams.get("trip_id") || request.headers.get("cookie")?.match(/settletrip-selected-trip=([^;]+)/)?.[1] || null;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -15,17 +15,19 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const body = await request.json();
-  const fields = ["title", "expense_date", "amount", "trip_id"];
+  const fields = ["title", "amount", "trip_id"];
   const missing = fields.filter((field) => !body?.[field]);
-  if (missing.length) return NextResponse.json({ error: `Please complete the required fields: ${missing.join(", ")}.`, resolution: "Choose a trip before saving the expense; every expense must belong to a trip.", developer: { code: "VALIDATION_MISSING_FIELDS", fields: missing } }, { status: 400 });
+  if (missing.length) return NextResponse.json({ error: `Please complete the required fields: ${missing.join(", ")}.`, resolution: "Choose a trip from the global Trip selector before saving; every expense must belong to a trip.", developer: { code: "VALIDATION_MISSING_FIELDS", fields: missing } }, { status: 400 });
   const amount = Number(body.amount);
   if (!Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: "amount must be greater than zero" }, { status: 400 });
+  const recordedAt = body.recorded_at || new Date().toISOString();
+  const expenseDate = body.expense_date || recordedAt.slice(0, 10);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  const { data, error } = await supabase.from("expenses").insert({ title: body.title, expense_date: body.expense_date, recorded_at: body.recorded_at || new Date().toISOString(), amount, paid_by: user.id, created_by: user.id, trip_id: body.trip_id, category: body.category || "general", currency: body.currency || "USD", split_type: body.split_type || "equal", notes: body.notes || null }).select().single();
+  const { data, error } = await supabase.from("expenses").insert({ title: body.title, expense_date: expenseDate, recorded_at: recordedAt, amount, paid_by: user.id, created_by: user.id, trip_id: body.trip_id, category: body.category || "general", currency: body.currency || "USD", split_type: body.split_type || "equal", notes: body.notes || null }).select().single();
   if (error) {
-    if (error.code === "23502" && error.message.includes("trip_id")) return NextResponse.json({ error: "This expense needs a trip before it can be saved.", resolution: "Select a trip in the Trip field, then save the expense again.", developer: { code: error.code, database: "expenses.trip_id is NOT NULL", detail: error.message } }, { status: 400 });
+    if (error.code === "23502" && error.message.includes("trip_id")) return NextResponse.json({ error: "This expense needs a trip before it can be saved.", resolution: "Choose a trip from the global Trip selector, then save the expense again.", developer: { code: error.code, database: "expenses.trip_id is NOT NULL", detail: error.message } }, { status: 400 });
     if (error.code === "23503" && error.message.includes("trip")) return NextResponse.json({ error: "The selected trip is no longer available.", resolution: "Choose an existing trip and try again.", developer: { code: error.code, detail: error.message } }, { status: 400 });
     return NextResponse.json({ error: "We could not save this expense.", resolution: "Check the form and try again. If the problem continues, share the developer diagnostic with support.", developer: { code: error.code, detail: error.message } }, { status: 500 });
   }
@@ -43,13 +45,15 @@ export async function POST(request: Request) {
 
 export async function PUT(request: Request) {
   const body = await request.json();
-  if (!body?.id || !body?.title || !body?.expense_date || !body?.amount || !body?.trip_id) return NextResponse.json({ error: "Title, date, amount, and trip are required." }, { status: 400 });
+  if (!body?.id || !body?.title || !body?.amount || !body?.trip_id) return NextResponse.json({ error: "Title, recorded date and time, amount, and trip are required." }, { status: 400 });
   const amount = Number(body.amount);
   if (!Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: "Amount must be greater than zero." }, { status: 400 });
+  const recordedAt = body.recorded_at || new Date().toISOString();
+  const expenseDate = body.expense_date || recordedAt.slice(0, 10);
   const supabase = await createClient(); const { data: { user } } = await supabase.auth.getUser(); if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { data: existing } = await supabase.from("expenses").select("status").eq("id", body.id).eq("created_by", user.id).single();
   if (existing?.status === "cleared") return NextResponse.json({ error: "Cleared expenses cannot be edited.", resolution: "Create a correcting expense instead." }, { status: 409 });
-  const { data, error } = await supabase.from("expenses").update({ title: body.title, expense_date: body.expense_date, recorded_at: body.recorded_at || new Date().toISOString(), amount, trip_id: body.trip_id, category: body.category || "general", currency: body.currency || "USD", notes: body.notes || null }).eq("id", body.id).eq("created_by", user.id).select().single();
+  const { data, error } = await supabase.from("expenses").update({ title: body.title, expense_date: expenseDate, recorded_at: recordedAt, amount, trip_id: body.trip_id, category: body.category || "general", currency: body.currency || "USD", notes: body.notes || null }).eq("id", body.id).eq("created_by", user.id).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 }); return NextResponse.json({ data });
 }
 
