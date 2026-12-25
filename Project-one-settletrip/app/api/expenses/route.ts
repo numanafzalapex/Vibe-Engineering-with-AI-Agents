@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  let query = supabase.from("expenses").select("*").order("expense_date", { ascending: false });
+  let query = supabase.from("expenses").select("*, cleared_profile:profiles!expenses_cleared_by_fkey(full_name)").order("expense_date", { ascending: false });
   if (tripId) query = query.eq("trip_id", tripId);
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
