@@ -1,0 +1,3 @@
+create policy "trip owners create expense splits" on public.expense_splits for insert with check (exists (select 1 from public.expenses e join public.trips t on t.id = e.trip_id where e.id = expense_id and t.created_by = auth.uid()));
+create policy "trip owners update expense splits" on public.expense_splits for update using (exists (select 1 from public.expenses e join public.trips t on t.id = e.trip_id where e.id = expense_id and t.created_by = auth.uid()));
+create policy "trip owners delete expense splits" on public.expense_splits for delete using (exists (select 1 from public.expenses e join public.trips t on t.id = e.trip_id where e.id = expense_id and t.created_by = auth.uid()));

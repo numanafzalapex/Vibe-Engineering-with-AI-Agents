@@ -25,5 +25,14 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { data, error } = await supabase.from("expenses").insert({ title: body.title, expense_date: body.expense_date, amount, paid_by: user.id, created_by: user.id, trip_id: body.trip_id, category: body.category || "general", currency: body.currency || "USD", split_type: body.split_type || "equal", notes: body.notes || null }).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (data && body.split_type !== "personal") {
+    const { data: members } = await supabase.from("trip_members").select("profile_id").eq("trip_id", body.trip_id);
+    const ids = Array.from(new Set([user.id, ...(members || []).map((member) => member.profile_id)]));
+    const base = Math.floor((amount * 100) / ids.length) / 100;
+    const remainder = Math.round((amount * 100) - base * 100 * ids.length);
+    const splits = ids.map((profile_id, index) => ({ expense_id: data.id, profile_id, share_amount: base + (index === 0 ? remainder / 100 : 0) }));
+    const { error: splitError } = await supabase.from("expense_splits").insert(splits);
+    if (splitError) return NextResponse.json({ error: splitError.message }, { status: 500 });
+  }
   return NextResponse.json({ data }, { status: 201 });
 }
