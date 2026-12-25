@@ -17,14 +17,18 @@ export async function POST(request: Request) {
   const body = await request.json();
   const fields = ["title", "expense_date", "amount", "trip_id"];
   const missing = fields.filter((field) => !body?.[field]);
-  if (missing.length) return NextResponse.json({ error: `Missing fields: ${missing.join(", ")}` }, { status: 400 });
+  if (missing.length) return NextResponse.json({ error: `Please complete the required fields: ${missing.join(", ")}.`, resolution: "Choose a trip before saving the expense; every expense must belong to a trip.", developer: { code: "VALIDATION_MISSING_FIELDS", fields: missing } }, { status: 400 });
   const amount = Number(body.amount);
   if (!Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: "amount must be greater than zero" }, { status: 400 });
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { data, error } = await supabase.from("expenses").insert({ title: body.title, expense_date: body.expense_date, amount, paid_by: user.id, created_by: user.id, trip_id: body.trip_id, category: body.category || "general", currency: body.currency || "USD", split_type: body.split_type || "equal", notes: body.notes || null }).select().single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    if (error.code === "23502" && error.message.includes("trip_id")) return NextResponse.json({ error: "This expense needs a trip before it can be saved.", resolution: "Select a trip in the Trip field, then save the expense again.", developer: { code: error.code, database: "expenses.trip_id is NOT NULL", detail: error.message } }, { status: 400 });
+    if (error.code === "23503" && error.message.includes("trip")) return NextResponse.json({ error: "The selected trip is no longer available.", resolution: "Choose an existing trip and try again.", developer: { code: error.code, detail: error.message } }, { status: 400 });
+    return NextResponse.json({ error: "We could not save this expense.", resolution: "Check the form and try again. If the problem continues, share the developer diagnostic with support.", developer: { code: error.code, detail: error.message } }, { status: 500 });
+  }
   if (data && body.split_type !== "personal") {
     const { data: members } = await supabase.from("trip_members").select("profile_id").eq("trip_id", body.trip_id);
     const ids = Array.from(new Set([user.id, ...(members || []).map((member) => member.profile_id)]));

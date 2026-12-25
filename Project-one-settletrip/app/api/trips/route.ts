@@ -46,5 +46,5 @@ export async function DELETE(request: Request) {
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { error } = await supabase.from("trips").delete().eq("id", id).eq("created_by", user.id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, message: "Trip deleted successfully" });
 }
