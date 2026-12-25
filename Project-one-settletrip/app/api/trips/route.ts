@@ -7,7 +7,14 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { data, error } = await supabase.from("trips").select("*").order("start_date", { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ data });
+  const tripsWithCounts = await Promise.all((data || []).map(async (trip) => {
+    const [{ count: contacts }, { count: members }] = await Promise.all([
+      supabase.from("trip_contacts").select("id", { count: "exact", head: true }).eq("trip_id", trip.id),
+      supabase.from("trip_members").select("profile_id", { count: "exact", head: true }).eq("trip_id", trip.id),
+    ]);
+    return { ...trip, person_count: (contacts || 0) + (members || 0) };
+  }));
+  return NextResponse.json({ data: tripsWithCounts });
 }
 
 export async function POST(request: Request) {
