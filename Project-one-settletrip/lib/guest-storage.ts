@@ -17,6 +17,7 @@ export type GuestExpense = {
   amount: number;
   currency: string;
   expense_date: string;
+  expense_at?: string;
   recorded_at?: string;
   status: "pending" | "cleared";
   trip_id: string;
@@ -68,12 +69,13 @@ export const guestTrips = {
 export const guestExpenses = {
   all: () => read<GuestExpense>("settletrip-guest-expenses"),
   add: (value: Omit<GuestExpense, "id" | "status">) => {
-    const expense = { ...value, id: crypto.randomUUID(), status: "pending" as const };
+    const expense = { ...value, recorded_at: value.recorded_at || new Date().toISOString(), id: crypto.randomUUID(), status: "pending" as const };
     write("settletrip-guest-expenses", [...read<GuestExpense>("settletrip-guest-expenses"), expense]);
     return expense;
   },
   update: (id: string, value: Omit<GuestExpense, "id" | "status">) => {
-    const expense = { ...value, id, status: "pending" as const };
+    const existing = read<GuestExpense>("settletrip-guest-expenses").find((item) => item.id === id);
+    const expense = { ...existing, ...value, recorded_at: existing?.recorded_at || value.recorded_at || new Date().toISOString(), id, status: "pending" as const };
     write("settletrip-guest-expenses", read<GuestExpense>("settletrip-guest-expenses").map((item) => item.id === id ? expense : item));
     return expense;
   },

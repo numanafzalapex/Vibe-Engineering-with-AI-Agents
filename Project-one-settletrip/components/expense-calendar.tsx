@@ -11,6 +11,7 @@ type CalendarExpense = {
   expense_date: string;
   status: string;
   category?: string;
+  expense_at?: string;
   recorded_at?: string;
   cleared_at?: string | null;
   cleared_by?: string | null;
@@ -22,7 +23,7 @@ function formatDateTime(value?: string | null) {
   return Number.isNaN(date.getTime()) ? "Not available" : date.toLocaleString();
 }
 
-export function ExpenseCalendar({ expenses }: { expenses: CalendarExpense[] }) {
+export function ExpenseCalendar({ expenses, className = "" }: { expenses: CalendarExpense[]; className?: string }) {
   const [month, setMonth] = useState(() => {
     const date = new Date();
     return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -39,7 +40,7 @@ export function ExpenseCalendar({ expenses }: { expenses: CalendarExpense[] }) {
   const byDay = useMemo(() => {
     const map = new Map<number, CalendarExpense[]>();
     expenses.forEach((expense) => {
-      const date = new Date(`${expense.expense_date}T00:00:00`);
+      const date = expense.expense_at ? new Date(expense.expense_at) : new Date(`${expense.expense_date}T00:00:00`);
       if (date.getFullYear() === year && date.getMonth() === monthIndex) {
         map.set(date.getDate(), [...(map.get(date.getDate()) || []), expense]);
       }
@@ -48,7 +49,7 @@ export function ExpenseCalendar({ expenses }: { expenses: CalendarExpense[] }) {
   }, [expenses, year, monthIndex]);
 
   return (
-    <section className="calendar-card">
+    <section className={`calendar-card ${className}`}>
       <div className="calendar-head">
         <div><h2>Expense calendar</h2><p>Tap an expense to view details</p></div>
         <div className="calendar-controls">
@@ -59,9 +60,12 @@ export function ExpenseCalendar({ expenses }: { expenses: CalendarExpense[] }) {
       </div>
       <div className="calendar-weekdays">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <span key={day}>{day}</span>)}</div>
       <div className="calendar-grid">
-        {cells.map((day, index) => <div className="calendar-day" key={`${year}-${monthIndex}-${index}`}>
-          {day && <><b>{day}</b>{(byDay.get(day) || []).map((expense) => <button className={`calendar-expense ${expense.status}`} key={expense.id} onClick={() => setSelected(expense)}>{expense.title}</button>)}</>}
-        </div>)}
+        {cells.map((day, index) => {
+          const dayExpenses = day ? byDay.get(day) || [] : [];
+          return <div className={`calendar-day ${dayExpenses.length ? "has-expenses" : ""}`} key={`${year}-${monthIndex}-${index}`}>
+            {day && <><b>{day}</b>{dayExpenses.length > 0 && <span className="calendar-expense-count">{dayExpenses.length}</span>}{dayExpenses.map((expense) => <button className={`calendar-expense ${expense.status}`} key={expense.id} onClick={() => setSelected(expense)}>{expense.title}</button>)}</>}
+          </div>;
+        })}
       </div>
       {selected && <div className="expense-dialog-backdrop" role="presentation" onClick={() => setSelected(null)}>
         <div className="expense-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-detail-title" onClick={(event) => event.stopPropagation()}>
@@ -71,7 +75,7 @@ export function ExpenseCalendar({ expenses }: { expenses: CalendarExpense[] }) {
           <strong className="dialog-amount">{selected.currency} {Number(selected.amount).toLocaleString()}</strong>
           <dl>
             <div><dt>Category</dt><dd>{selected.category || "General"}</dd></div>
-            <div><dt>Expense date</dt><dd>{selected.expense_date}</dd></div>
+            <div><dt>Expense date &amp; time</dt><dd>{formatDateTime(selected.expense_at || selected.expense_date)}</dd></div>
             <div><dt>Recorded date &amp; time</dt><dd>{formatDateTime(selected.recorded_at || selected.expense_date)}</dd></div>
             {selected.status === "cleared" && <>
               <div><dt>Cleared date &amp; time</dt><dd>{formatDateTime(selected.cleared_at)}</dd></div>

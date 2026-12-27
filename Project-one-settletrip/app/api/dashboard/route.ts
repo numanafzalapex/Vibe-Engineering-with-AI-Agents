@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
 
   let tripsQuery = supabase.from("trips").select("id,name,currency,start_date,end_date,status").order("start_date", { ascending: false });
-  let expensesQuery = supabase.from("expenses").select("id,title,category,amount,currency,expense_date,status,trip_id,created_at").order("expense_date", { ascending: false }).limit(8);
+  let expensesQuery = supabase.from("expenses").select("id,title,category,amount,currency,expense_date,expense_at,status,trip_id,created_at").order("expense_at", { ascending: false }).limit(8);
   if (selectedTrip) {
     tripsQuery = tripsQuery.eq("id", selectedTrip);
     expensesQuery = expensesQuery.eq("trip_id", selectedTrip);

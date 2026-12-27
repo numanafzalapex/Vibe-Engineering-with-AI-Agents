@@ -20,12 +20,13 @@ export async function POST(request: Request) {
   if (missing.length) return NextResponse.json({ error: `Please complete the required fields: ${missing.join(", ")}.`, resolution: "Choose a trip from the global Trip selector before saving; every expense must belong to a trip.", developer: { code: "VALIDATION_MISSING_FIELDS", fields: missing } }, { status: 400 });
   const amount = Number(body.amount);
   if (!Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: "amount must be greater than zero" }, { status: 400 });
-  const recordedAt = body.recorded_at || new Date().toISOString();
-  const expenseDate = body.expense_date || recordedAt.slice(0, 10);
+  const expenseAt = body.expense_at || body.expense_date || new Date().toISOString();
+  const expenseDate = body.expense_date || new Date(expenseAt).toISOString().slice(0, 10);
+  const recordedAt = new Date().toISOString();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  const { data, error } = await supabase.from("expenses").insert({ title: body.title, expense_date: expenseDate, recorded_at: recordedAt, amount, paid_by: user.id, created_by: user.id, trip_id: body.trip_id, category: body.category || "general", currency: body.currency || "USD", split_type: body.split_type || "equal", notes: body.notes || null }).select().single();
+  const { data, error } = await supabase.from("expenses").insert({ title: body.title, expense_date: expenseDate, expense_at: expenseAt, recorded_at: recordedAt, amount, paid_by: user.id, created_by: user.id, trip_id: body.trip_id, category: body.category || "general", currency: body.currency || "USD", split_type: body.split_type || "equal", notes: body.notes || null }).select().single();
   if (error) {
     if (error.code === "23502" && error.message.includes("trip_id")) return NextResponse.json({ error: "This expense needs a trip before it can be saved.", resolution: "Choose a trip from the global Trip selector, then save the expense again.", developer: { code: error.code, database: "expenses.trip_id is NOT NULL", detail: error.message } }, { status: 400 });
     if (error.code === "23503" && error.message.includes("trip")) return NextResponse.json({ error: "The selected trip is no longer available.", resolution: "Choose an existing trip and try again.", developer: { code: error.code, detail: error.message } }, { status: 400 });
@@ -48,12 +49,12 @@ export async function PUT(request: Request) {
   if (!body?.id || !body?.title || !body?.amount || !body?.trip_id) return NextResponse.json({ error: "Title, recorded date and time, amount, and trip are required." }, { status: 400 });
   const amount = Number(body.amount);
   if (!Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: "Amount must be greater than zero." }, { status: 400 });
-  const recordedAt = body.recorded_at || new Date().toISOString();
-  const expenseDate = body.expense_date || recordedAt.slice(0, 10);
+  const expenseAt = body.expense_at || body.expense_date || new Date().toISOString();
+  const expenseDate = body.expense_date || new Date(expenseAt).toISOString().slice(0, 10);
   const supabase = await createClient(); const { data: { user } } = await supabase.auth.getUser(); if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { data: existing } = await supabase.from("expenses").select("status").eq("id", body.id).eq("created_by", user.id).single();
   if (existing?.status === "cleared") return NextResponse.json({ error: "Cleared expenses cannot be edited.", resolution: "Create a correcting expense instead." }, { status: 409 });
-  const { data, error } = await supabase.from("expenses").update({ title: body.title, expense_date: expenseDate, recorded_at: recordedAt, amount, trip_id: body.trip_id, category: body.category || "general", currency: body.currency || "USD", notes: body.notes || null }).eq("id", body.id).eq("created_by", user.id).select().single();
+  const { data, error } = await supabase.from("expenses").update({ title: body.title, expense_date: expenseDate, expense_at: expenseAt, amount, trip_id: body.trip_id, category: body.category || "general", currency: body.currency || "USD", notes: body.notes || null }).eq("id", body.id).eq("created_by", user.id).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 }); return NextResponse.json({ data });
 }
 
