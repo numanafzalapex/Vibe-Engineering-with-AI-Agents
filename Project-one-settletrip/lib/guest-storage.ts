@@ -17,8 +17,11 @@ export type GuestExpense = {
   amount: number;
   currency: string;
   expense_date: string;
+  recorded_at?: string;
   status: "pending" | "cleared";
   trip_id: string;
+  cleared_at?: string | null;
+  cleared_by?: string | null;
 };
 
 export type GuestSettlement = {
@@ -74,7 +77,7 @@ export const guestExpenses = {
     write("settletrip-guest-expenses", read<GuestExpense>("settletrip-guest-expenses").map((item) => item.id === id ? expense : item));
     return expense;
   },
-  clear: (id: string) => write("settletrip-guest-expenses", read<GuestExpense>("settletrip-guest-expenses").map((item) => item.id === id ? { ...item, status: "cleared" as const } : item)),
+  clear: (id: string) => write("settletrip-guest-expenses", read<GuestExpense>("settletrip-guest-expenses").map((item) => item.id === id ? { ...item, status: "cleared" as const, cleared_at: new Date().toISOString(), cleared_by: "You" } : item)),
   remove: (id: string) => write("settletrip-guest-expenses", read<GuestExpense>("settletrip-guest-expenses").filter((item) => item.id !== id)),
 };
 

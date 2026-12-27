@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Clock, Pencil, Plus, ReceiptText, Trash2 } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock, List, Pencil, Plus, ReceiptText, Trash2 } from "lucide-react";
 import { AppPage } from "@/components/app-page";
 import { ExpenseCalendar } from "@/components/expense-calendar";
 import { guestExpenses, guestTrips } from "@/lib/guest-storage";
+import styles from "./expenses.module.css";
 
 type Expense = {
   id: string;
@@ -14,13 +15,17 @@ type Expense = {
   category: string;
   status: string;
   expense_date: string;
-  recorded_at: string;
+  recorded_at?: string;
   trip_id: string;
   cleared_at?: string | null;
+  cleared_by?: string | null;
   cleared_profile?: { full_name: string } | { full_name: string }[] | null;
 };
 
 type Trip = { id: string; name: string; currency: string };
+type ExpenseView = "list" | "calendar";
+
+const VIEW_KEY = "settletrip-expenses-view";
 
 const now = () => {
   const date = new Date();
@@ -28,37 +33,35 @@ const now = () => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
+function formatDateTime(value?: string | null) {
+  if (!value) return "Not available";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Not available" : date.toLocaleString();
+}
+
 export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [tripId, setTripId] = useState("");
+  const [view, setView] = useState<ExpenseView>("list");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [message, setMessage] = useState({ type: "", text: "" });
-  const [form, setForm] = useState({
-    title: "",
-    category: "general",
-    recorded_at: now(),
-    amount: "",
-    currency: "USD",
-    trip_id: "",
-  });
+  const [form, setForm] = useState({ title: "", category: "general", recorded_at: now(), amount: "", currency: "USD", trip_id: "" });
 
   const load = async () => {
     try {
       const tripsResponse = await fetch("/api/trips");
       const tripsPayload = await tripsResponse.json().catch(() => ({}));
-      const availableTrips: Trip[] = tripsResponse.ok ? tripsPayload.data || [] : (guestTrips.all() as Trip[]);
+      const availableTrips: Trip[] = tripsResponse.ok ? tripsPayload.data || [] : guestTrips.all() as Trip[];
       const savedTrip = localStorage.getItem("settletrip-selected-trip") || "";
       const selectedTrip = availableTrips.some((trip) => trip.id === savedTrip) ? savedTrip : availableTrips[0]?.id || "";
-
       setTrips(availableTrips);
       setTripId(selectedTrip);
 
-      const expensesUrl = selectedTrip ? `/api/expenses?trip_id=${encodeURIComponent(selectedTrip)}` : "/api/expenses";
-      const expensesResponse = await fetch(expensesUrl);
+      const expensesResponse = await fetch(selectedTrip ? `/api/expenses?trip_id=${encodeURIComponent(selectedTrip)}` : "/api/expenses");
       const expensesPayload = await expensesResponse.json().catch(() => ({}));
-      setExpenses(expensesResponse.ok ? expensesPayload.data || [] : (guestExpenses.all().filter((expense) => !selectedTrip || expense.trip_id === selectedTrip) as Expense[]));
+      setExpenses(expensesResponse.ok ? expensesPayload.data || [] : guestExpenses.all().filter((expense) => !selectedTrip || expense.trip_id === selectedTrip) as Expense[]);
 
       if (!editing && !form.trip_id) {
         const selected = availableTrips.find((trip) => trip.id === selectedTrip);
@@ -75,14 +78,21 @@ export default function ExpensesPage() {
   };
 
   useEffect(() => {
-    load();
+    const saved = localStorage.getItem(VIEW_KEY);
+    if (saved === "list" || saved === "calendar") setView(saved);
+    void load();
   }, []);
 
   const activeTrip = trips.find((trip) => trip.id === tripId);
 
+  function changeView(nextView: ExpenseView) {
+    setView(nextView);
+    localStorage.setItem(VIEW_KEY, nextView);
+  }
+
   function clearedBy(expense: Expense) {
     const profile = Array.isArray(expense.cleared_profile) ? expense.cleared_profile[0] : expense.cleared_profile;
-    return profile?.full_name || "Signed-in user";
+    return profile?.full_name || expense.cleared_by || "Signed-in user";
   }
 
   function edit(expense: Expense) {
@@ -91,14 +101,7 @@ export default function ExpensesPage() {
       return;
     }
     setEditing(expense.id);
-    setForm({
-      title: expense.title,
-      category: expense.category,
-      recorded_at: expense.recorded_at?.slice(0, 16) || now(),
-      amount: String(expense.amount),
-      currency: expense.currency,
-      trip_id: expense.trip_id,
-    });
+    setForm({ title: expense.title, category: expense.category, recorded_at: expense.recorded_at?.slice(0, 16) || now(), amount: String(expense.amount), currency: expense.currency, trip_id: expense.trip_id });
     setOpen(true);
   }
 
@@ -114,31 +117,25 @@ export default function ExpensesPage() {
       setMessage({ type: "error", text: "Select or create a trip before adding an expense." });
       return;
     }
-
     const payload = { ...form, trip_id: editing ? form.trip_id : tripId, expense_date: form.recorded_at.slice(0, 10), recorded_at: new Date(form.recorded_at).toISOString(), ...(editing ? { id: editing } : {}) };
-    const response = await fetch("/api/expenses", {
-      method: editing ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const response = await fetch("/api/expenses", { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const result = await response.json().catch(() => ({}));
 
     if (response.status === 401) {
-      if (editing) guestExpenses.update(editing, { ...form, expense_date: form.recorded_at.slice(0, 10), amount: Number(form.amount) });
+      if (editing) guestExpenses.update(editing, { ...form, expense_date: form.recorded_at.slice(0, 10), recorded_at: payload.recorded_at, amount: Number(form.amount) });
       else guestExpenses.add({ ...payload, amount: Number(form.amount) });
       setMessage({ type: "success", text: "Expense saved on this device." });
       close();
-      load();
+      void load();
       return;
     }
     if (!response.ok) {
       setMessage({ type: "error", text: [result.error, result.resolution].filter(Boolean).join(" ") });
       return;
     }
-
     setMessage({ type: "success", text: editing ? "Expense updated successfully." : "Expense saved successfully." });
     close();
-    load();
+    void load();
   }
 
   async function remove(expense: Expense) {
@@ -147,7 +144,6 @@ export default function ExpensesPage() {
       return;
     }
     if (!confirm("Delete this expense?")) return;
-
     const response = await fetch(`/api/expenses?id=${expense.id}`, { method: "DELETE" });
     if (response.status === 401) guestExpenses.remove(expense.id);
     else if (!response.ok) {
@@ -156,29 +152,23 @@ export default function ExpensesPage() {
       return;
     }
     setMessage({ type: "success", text: "Expense deleted successfully." });
-    load();
+    void load();
   }
 
   return (
     <AppPage title="Expenses" description="Create, update, and manage expenses for the selected trip.">
-      <div className="toolbar">
-        <button className="primary-button" onClick={() => {
-          setEditing(null);
-          setForm((current) => ({ ...current, trip_id: tripId, currency: activeTrip?.currency || current.currency, recorded_at: now() }));
-          setOpen(!open);
-        }}>
-          <Plus size={17} /> Add expense
-        </button>
+      <div className={styles.toolbar}>
+        <button className="primary-button" onClick={() => { setEditing(null); setForm((current) => ({ ...current, trip_id: tripId, currency: activeTrip?.currency || current.currency, recorded_at: now() })); setOpen(!open); }}><Plus size={17} /> Add expense</button>
+        <div className={styles.viewToggle} role="group" aria-label="Expense view">
+          <button type="button" className={`${styles.viewButton} ${view === "list" ? styles.viewButtonActive : ""}`} onClick={() => changeView("list")} aria-pressed={view === "list"}><List size={15} />List</button>
+          <button type="button" className={`${styles.viewButton} ${view === "calendar" ? styles.viewButtonActive : ""}`} onClick={() => changeView("calendar")} aria-pressed={view === "calendar"}><CalendarDays size={15} />Calendar</button>
+        </div>
       </div>
 
       {message.text && <div className={`notice ${message.type}`}>{message.text}</div>}
-
       {open && <form className="form-card" onSubmit={save}>
         <h2>{editing ? "Edit expense" : "Add an expense"}</h2>
-        <div className="selected-trip-context">
-          Trip: <strong>{activeTrip?.name || "No trip selected"}</strong>
-          {!editing && <small>Inherited from the global trip selector</small>}
-        </div>
+        <div className="selected-trip-context">Trip: <strong>{activeTrip?.name || "No trip selected"}</strong>{!editing && <small>Inherited from the global trip selector</small>}</div>
         <div className="form-grid">
           <label>What was it?<input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
           <label>Amount<input required type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} /></label>
@@ -188,21 +178,19 @@ export default function ExpensesPage() {
         <div className="form-actions"><button type="button" className="secondary-button" onClick={close}>Cancel</button><button className="primary-button">{editing ? "Update expense" : "Save expense"}</button></div>
       </form>}
 
-      <div className="table-card">
-        <div className="table-head"><span>Expense</span><span>Trip</span><span>Recorded / cleared</span><span>Amount</span><span>Status</span></div>
-        {expenses.map((expense) => <div className="table-row" key={expense.id}>
-          <strong><ReceiptText size={16} />{expense.title}<small>{expense.category}</small></strong>
-          <span>{trips.find((trip) => trip.id === expense.trip_id)?.name || "Unknown trip"}</span>
-          <span className="expense-time-cell">
-            <span className="expense-time-line recorded-time"><Clock size={14} /><span><small>Recorded</small><time>{new Date(expense.recorded_at || expense.expense_date).toLocaleString()}</time></span></span>
-            {expense.status === "cleared" && expense.cleared_at && <span className="expense-time-line cleared-time"><CheckCircle2 size={14} /><span><small>Cleared</small><time>{new Date(expense.cleared_at).toLocaleString()}</time><em>by {clearedBy(expense)}</em></span></span>}
+      {view === "list" ? <div className={`table-card ${styles.expensesTable}`}>
+        <div className={styles.expensesTableHead}><span>Expense</span><span>Trip</span><span>Recorded / cleared</span><span>Amount</span><span>Status</span></div>
+        {expenses.length ? expenses.map((expense) => <div className={styles.expensesTableRow} key={expense.id}>
+          <strong className={styles.expenseName}><ReceiptText size={16} /><span>{expense.title}<small>{expense.category}</small></span></strong>
+          <span className={styles.tripCell}><small>Trip</small>{trips.find((trip) => trip.id === expense.trip_id)?.name || "Unknown trip"}</span>
+          <span className={`expense-time-cell ${styles.timeCell}`}>
+            <span className="expense-time-line recorded-time"><Clock size={14} /><span><small>Recorded</small><time>{formatDateTime(expense.recorded_at || expense.expense_date)}</time></span></span>
+            {expense.status === "cleared" && <span className="expense-time-line cleared-time"><CheckCircle2 size={14} /><span><small>Cleared</small><time>{formatDateTime(expense.cleared_at)}</time><em>by {clearedBy(expense)}</em></span></span>}
           </span>
-          <b>{expense.currency} {Number(expense.amount).toLocaleString()}</b>
-          <span><span className={`status ${expense.status}`}>{expense.status}</span>{expense.status !== "cleared" && <><button className="row-action" onClick={() => edit(expense)}><Pencil size={13} /></button><button className="row-action" onClick={() => remove(expense)}><Trash2 size={13} /></button></>}</span>
-        </div>)}
-      </div>
-
-      <ExpenseCalendar expenses={expenses} />
+          <b className={styles.amountCell}><small>Amount</small>{expense.currency} {Number(expense.amount).toLocaleString()}</b>
+          <span className={styles.statusCell}><small className={styles.mobileLabel}>Status</small><span className={`status ${expense.status}`}>{expense.status}</span>{expense.status !== "cleared" && <><button className="row-action" onClick={() => edit(expense)} aria-label={`Edit ${expense.title}`}><Pencil size={13} /></button><button className="row-action" onClick={() => void remove(expense)} aria-label={`Delete ${expense.title}`}><Trash2 size={13} /></button></>}</span>
+        </div>) : <div className="empty-state compact"><ReceiptText size={26} /><h2>No expenses yet</h2><p>Add an expense to see it here.</p></div>}
+      </div> : <ExpenseCalendar expenses={expenses} />}
     </AppPage>
   );
 }

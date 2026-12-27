@@ -1,0 +1,176 @@
+.toolbar {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.viewToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.viewButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.viewButton:hover,
+.viewButtonActive {
+  background: var(--soft);
+  color: var(--coral-dark);
+}
+
+.expensesTable {
+  overflow: hidden;
+}
+
+.expensesTableHead,
+.expensesTableRow {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.25fr 0.85fr 1fr;
+  gap: 15px;
+  align-items: center;
+}
+
+.expensesTableHead {
+  padding: 14px 20px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.expensesTableRow {
+  min-width: 0;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.expensesTableRow:hover {
+  background: color-mix(in srgb, var(--soft) 45%, transparent);
+}
+
+.expenseName,
+.tripCell,
+.timeCell,
+.amountCell,
+.statusCell {
+  min-width: 0;
+}
+
+.expenseName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.expenseName small,
+.tripCell small,
+.amountCell small,
+.mobileLabel {
+  display: none;
+}
+
+.tripCell {
+  overflow-wrap: anywhere;
+}
+
+.timeCell {
+  display: grid;
+  gap: 7px;
+}
+
+.amountCell {
+  font-family: 'Space Grotesk', sans-serif;
+  white-space: nowrap;
+}
+
+.statusCell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+@media (max-width: 700px) {
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .toolbar > button {
+    width: 100%;
+  }
+
+  .viewToggle {
+    width: 100%;
+  }
+
+  .viewButton {
+    flex: 1;
+  }
+
+  .expensesTableHead {
+    display: none;
+  }
+
+  .expensesTableRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 14px;
+    padding: 16px;
+  }
+
+  .expenseName {
+    grid-column: 1 / -1;
+  }
+
+  .expenseName small,
+  .tripCell small,
+  .amountCell small,
+  .mobileLabel {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .tripCell {
+    grid-column: 1 / -1;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .timeCell {
+    grid-column: 1 / -1;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .amountCell {
+    align-self: center;
+  }
+
+  .statusCell {
+    justify-content: flex-end;
+  }
+}
