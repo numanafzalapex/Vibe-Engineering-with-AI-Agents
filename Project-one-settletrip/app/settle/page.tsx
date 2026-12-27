@@ -164,7 +164,6 @@ export default function SettlePage() {
       <div className="settle-layout">
         <section className="panel">
           <div className="panel-heading"><div><h2>Pending settlements</h2><p>Select multiple expenses for one payment</p></div></div>
-          {guestMode && <div className="notice success">Guest mode: these expenses are saved locally on this device.</div>}
           {message.text && <div className={`notice ${message.type}`}>{message.text}</div>}
           {expenses.length ? expenses.map((expense) => (
             <label className={`bulk-expense ${selected.includes(expense.id) ? "selected" : ""}`} key={expense.id}>

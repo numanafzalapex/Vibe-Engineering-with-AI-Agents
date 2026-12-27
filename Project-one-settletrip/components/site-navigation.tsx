@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, CircleDollarSign, Compass, Home, Plus, ReceiptText, Users, WalletCards } from "lucide-react";
+import { Bot, CircleDollarSign, Compass, Home, Plus, ReceiptText, WalletCards } from "lucide-react";
 import { ProfileMenu } from "@/components/profile-menu";
 
-const links = [["/", "Dashboard", WalletCards], ["/trips", "Trips", Compass], ["/expenses", "Expenses", ReceiptText], ["/settle", "Settle up", CircleDollarSign], ["/users", "People", Users], ["/assistant", "Assistant", Bot]] as const;
+const links = [["/", "Dashboard", WalletCards], ["/trips", "Trips", Compass], ["/expenses", "Expenses", ReceiptText], ["/settle", "Settle up", CircleDollarSign], ["/assistant", "Assistant", Bot]] as const;
 
 export function SiteNavigation() {
   const pathname = usePathname();
