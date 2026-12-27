@@ -42,6 +42,7 @@
     grid-template-columns: 1fr auto;
     align-items: center;
     justify-content: normal;
+    margin-bottom: 0;
   }
 
   .toolbar > button {
@@ -55,6 +56,11 @@
     justify-self: start;
     order: 0;
     margin-right: 0;
+  }
+
+  .expensesTable,
+  .responsiveCalendar {
+    margin-top: 16px;
   }
 }
 
