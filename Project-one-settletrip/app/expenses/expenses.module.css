@@ -421,3 +421,9 @@
     flex-wrap: wrap;
   }
 }
+
+@media (min-width: 701px) {
+  .responsiveCalendar {
+    margin-top: 16px;
+  }
+}
