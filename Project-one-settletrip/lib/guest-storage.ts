@@ -51,6 +51,14 @@ function write<T>(key: string, value: T[]) {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
+function removeGuestTripData(tripId: string) {
+  const expenseIds = new Set(read<GuestExpense>("settletrip-guest-expenses").filter((expense) => expense.trip_id === tripId).map((expense) => expense.id));
+  write("settletrip-guest-trips", read<GuestTrip>("settletrip-guest-trips").filter((trip) => trip.id !== tripId));
+  write("settletrip-guest-expenses", read<GuestExpense>("settletrip-guest-expenses").filter((expense) => expense.trip_id !== tripId));
+  write("settletrip-guest-people", read<GuestPerson>("settletrip-guest-people").filter((person) => person.trip_id !== tripId));
+  write("settletrip-guest-settlements", read<GuestSettlement>("settletrip-guest-settlements").filter((settlement) => !expenseIds.has(settlement.expense_id)));
+}
+
 export const guestTrips = {
   all: () => read<GuestTrip>("settletrip-guest-trips"),
   add: (value: Omit<GuestTrip, "id" | "status">) => {
@@ -63,7 +71,7 @@ export const guestTrips = {
     write("settletrip-guest-trips", read<GuestTrip>("settletrip-guest-trips").map((item) => item.id === id ? trip : item));
     return trip;
   },
-  remove: (id: string) => write("settletrip-guest-trips", read<GuestTrip>("settletrip-guest-trips").filter((item) => item.id !== id)),
+  remove: (id: string) => removeGuestTripData(id),
 };
 
 export const guestExpenses = {

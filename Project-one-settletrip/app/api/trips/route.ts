@@ -51,7 +51,10 @@ export async function DELETE(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  const { error } = await supabase.from("trips").delete().eq("id", id).eq("created_by", user.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  const { error } = await supabase.rpc("delete_trip_with_data", { target_trip: id });
+  if (error) {
+    const status = error.code === "42501" ? 403 : 500;
+    return NextResponse.json({ error: error.message, resolution: status === 403 ? "Only the trip owner can delete this trip." : "The trip and its related records were not deleted. Try again or share this diagnostic with support.", developer: { code: error.code, detail: error.message } }, { status });
+  }
   return NextResponse.json({ success: true, message: "Trip deleted successfully" });
 }
