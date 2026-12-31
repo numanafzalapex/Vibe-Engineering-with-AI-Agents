@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CalendarDays, MapPin, Pencil, Plus, Trash2, UserPlus, Users, X } from "lucide-react";
 import { AppPage } from "@/components/app-page";
 import { guestPeople, guestTrips } from "@/lib/guest-storage";
+import { formatReportDateTime } from "@/lib/date-format";
 
 type Trip = {
   id: string;
@@ -176,6 +177,12 @@ export default function TripsPage() {
     void load();
   }
 
+  const displayTrips = trips.map((trip) => ({
+    ...trip,
+    start_date: formatReportDateTime(trip.start_date),
+    end_date: trip.end_date ? formatReportDateTime(trip.end_date) : null,
+  }));
+
   return (
     <AppPage title="Trips & cycles" description="Create and manage trips and the people joining them.">
       <div className="toolbar">
@@ -203,12 +210,12 @@ export default function TripsPage() {
         </form>
       )}
       <div className="record-grid">
-        {trips.map((trip) => <article className="record-card" key={trip.id}>
+        {displayTrips.map((trip) => <article className="record-card" key={trip.id}>
           <div className="record-icon"><MapPin size={19} /></div><span className="status open">{trip.status}</span><h2>{trip.name}</h2>
           <p>{trip.origin || "Flexible start"} {trip.destination ? `→ ${trip.destination}` : ""}</p>
           <small><CalendarDays size={14} /> {trip.start_date} – {trip.end_date || "Open-ended"} · {trip.currency}</small>
           <div className="trip-person-count"><Users size={14} /> {trip.person_count || 0} {(trip.person_count || 0) === 1 ? "person" : "people"}</div>
-          <div className="record-actions"><button onClick={() => void edit(trip)}><Pencil size={14} /> Manage people / Edit</button><button onClick={() => void removeTrip(trip.id)}><Trash2 size={14} /> Delete</button></div>
+          <div className="record-actions"><button onClick={() => void edit(trips.find((sourceTrip) => sourceTrip.id === trip.id) || trip)}><Pencil size={14} /> Manage people / Edit</button><button onClick={() => void removeTrip(trip.id)}><Trash2 size={14} /> Delete</button></div>
         </article>)}
       </div>
     </AppPage>
