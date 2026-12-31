@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Check, ChevronDown, CircleDollarSign, Search } from "lucide-react";
 import { AppPage } from "@/components/app-page";
 import { guestExpenses, guestPeople, guestSettlements } from "@/lib/guest-storage";
+import { formatReportDateTime, timestamp } from "@/lib/date-format";
 
-type Expense = { id: string; title: string; amount: number; currency: string; expense_date: string; trip_id: string };
+type Expense = { id: string; title: string; amount: number; currency: string; expense_date: string; expense_at?: string; trip_id: string };
 type Participant = { id: string; full_name: string; kind: "contact" };
 type SettlementRow = { id: string; expense_id: string; amount: number; currency: string; method: string; settled_at: string; transaction_id?: string; to_contact_id?: string; contact_recipient?: { full_name: string } | { full_name: string }[]; expenses?: { title: string } | { title: string }[] };
 type SettlementGroup = { id: string; title: string; total: number; currency: string; rows: SettlementRow[] };
@@ -38,7 +39,7 @@ export default function SettlePage() {
     }
     if (response.status === 401) {
       const selectedTrip = localStorage.getItem("settletrip-selected-trip") || "";
-      const localExpenses = guestExpenses.all().filter((expense) => expense.status === "pending" && (!selectedTrip || expense.trip_id === selectedTrip));
+      const localExpenses = guestExpenses.all().filter((expense) => expense.status === "pending" && (!selectedTrip || expense.trip_id === selectedTrip)).sort((a, b) => timestamp(b.expense_at || b.recorded_at || b.expense_date) - timestamp(a.expense_at || a.recorded_at || a.expense_date));
       setGuestMode(true);
       setExpenses(localExpenses as Expense[]);
       setHistory(guestSettlements.all() as SettlementRow[]);
@@ -134,7 +135,7 @@ export default function SettlePage() {
 
   const transactions = useMemo(() => {
     const grouped = new Map<string, TransactionGroup>();
-    history.forEach((row) => {
+    [...history].sort((a, b) => timestamp(b.settled_at) - timestamp(a.settled_at)).forEach((row) => {
       const transactionId = row.transaction_id || row.id;
       const title = Array.isArray(row.expenses) ? row.expenses[0]?.title : row.expenses?.title;
       let transaction = grouped.get(transactionId);
@@ -151,7 +152,7 @@ export default function SettlePage() {
       settlement.total += Number(row.amount);
       settlement.rows.push(row);
     });
-    return [...grouped.values()];
+    return [...grouped.values()].sort((a, b) => timestamp(b.date) - timestamp(a.date));
   }, [history]);
 
   function participantName(row: SettlementRow) {
@@ -168,7 +169,7 @@ export default function SettlePage() {
           {expenses.length ? expenses.map((expense) => (
             <label className={`bulk-expense ${selected.includes(expense.id) ? "selected" : ""}`} key={expense.id}>
               <input type="checkbox" checked={selected.includes(expense.id)} onChange={() => toggleExpense(expense.id)} />
-              <span><strong>{expense.title}</strong><small>{expense.expense_date}</small></span>
+              <span><strong>{expense.title}</strong><small>{formatReportDateTime(expense.expense_at || expense.expense_date)}</small></span>
               <b>{expense.currency} {Number(expense.amount).toLocaleString()}</b><ArrowRight size={16} />
             </label>
           )) : <div className="empty-state compact"><Check size={27} /><h2>All clear for now</h2><p>No pending settlements.</p></div>}
@@ -177,7 +178,7 @@ export default function SettlePage() {
             {transactions.length ? transactions.map((transaction) => (
               <div className="transaction-group" key={transaction.id}>
                 <button className="transaction-summary" onClick={() => setExpandedTx(expandedTx === transaction.id ? null : transaction.id)}>
-                  <span><strong>Payment transaction</strong><small>{new Date(transaction.date).toLocaleString()} · {transaction.method} · {transaction.settlements.length} settlement{transaction.settlements.length === 1 ? "" : "s"}</small></span>
+                  <span><strong>Payment transaction</strong><small>{formatReportDateTime(transaction.date)} · {transaction.method} · {transaction.settlements.length} settlement{transaction.settlements.length === 1 ? "" : "s"}</small></span>
                   <b>{transaction.currency} {transaction.total.toLocaleString()}</b><ChevronDown size={15} />
                 </button>
                 {expandedTx === transaction.id && <div className="transaction-details">{transaction.settlements.map((settlement) => (

@@ -7,6 +7,7 @@ import { GuestNotice } from "@/components/guest-notice";
 import { SiteNavigation } from "@/components/site-navigation";
 import { TripSelector } from "@/components/trip-selector";
 import { guestExpenses, guestTrips } from "@/lib/guest-storage";
+import { formatReportDateTime, timestamp } from "@/lib/date-format";
 import dashboardStyles from "./dashboard.module.css";
 
 type Expense = { id: string; title: string; category: string; amount: number; currency: string; expense_date: string; expense_at?: string; status: string; trip_id: string };
@@ -15,14 +16,12 @@ type Dash = { trips: Trip[]; expenses: Expense[]; total: number; pending: number
 
 function formatExpenseDateTime(expense: Expense) {
   const value = expense.expense_at || expense.expense_date;
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return formatReportDateTime(value.includes("T") ? value : `${value}T00:00:00`);
 }
 
 function expenseTimestamp(expense: Expense) {
   const value = expense.expense_at || expense.expense_date;
-  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+  return timestamp(value.includes("T") ? value : `${value}T00:00:00`);
 }
 
 export default function Home() {

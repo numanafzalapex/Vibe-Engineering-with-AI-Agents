@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { formatReportDateTime, timestamp } from "@/lib/date-format";
 
 type CalendarExpense = {
   id: string;
@@ -16,12 +17,6 @@ type CalendarExpense = {
   cleared_at?: string | null;
   cleared_by?: string | null;
 };
-
-function formatDateTime(value?: string | null) {
-  if (!value) return "Not available";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Not available" : date.toLocaleString();
-}
 
 export function ExpenseCalendar({ expenses, className = "" }: { expenses: CalendarExpense[]; className?: string }) {
   const [month, setMonth] = useState(() => {
@@ -39,7 +34,7 @@ export function ExpenseCalendar({ expenses, className = "" }: { expenses: Calend
   });
   const byDay = useMemo(() => {
     const map = new Map<number, CalendarExpense[]>();
-    expenses.forEach((expense) => {
+    [...expenses].sort((a, b) => timestamp(b.expense_at || b.recorded_at || b.expense_date) - timestamp(a.expense_at || a.recorded_at || a.expense_date)).forEach((expense) => {
       const date = expense.expense_at ? new Date(expense.expense_at) : new Date(`${expense.expense_date}T00:00:00`);
       if (date.getFullYear() === year && date.getMonth() === monthIndex) {
         map.set(date.getDate(), [...(map.get(date.getDate()) || []), expense]);
@@ -75,10 +70,10 @@ export function ExpenseCalendar({ expenses, className = "" }: { expenses: Calend
           <strong className="dialog-amount">{selected.currency} {Number(selected.amount).toLocaleString()}</strong>
           <dl>
             <div><dt>Category</dt><dd>{selected.category || "General"}</dd></div>
-            <div><dt>Expense date &amp; time</dt><dd>{formatDateTime(selected.expense_at || selected.expense_date)}</dd></div>
-            <div><dt>Recorded date &amp; time</dt><dd>{formatDateTime(selected.recorded_at || selected.expense_date)}</dd></div>
+            <div><dt>Expense date &amp; time</dt><dd>{formatReportDateTime(selected.expense_at || selected.expense_date)}</dd></div>
+            <div><dt>Recorded date &amp; time</dt><dd>{formatReportDateTime(selected.recorded_at || selected.expense_date)}</dd></div>
             {selected.status === "cleared" && <>
-              <div><dt>Cleared date &amp; time</dt><dd>{formatDateTime(selected.cleared_at)}</dd></div>
+              <div><dt>Cleared date &amp; time</dt><dd>{formatReportDateTime(selected.cleared_at)}</dd></div>
               <div><dt>Cleared by</dt><dd>{selected.cleared_by || "You"}</dd></div>
             </>}
           </dl>

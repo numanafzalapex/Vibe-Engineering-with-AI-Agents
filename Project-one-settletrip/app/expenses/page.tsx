@@ -5,6 +5,7 @@ import { CalendarClock, CalendarDays, CheckCircle2, ChevronDown, Clock, List, Pe
 import { AppPage } from "@/components/app-page";
 import { ExpenseCalendar } from "@/components/expense-calendar";
 import { guestExpenses, guestTrips } from "@/lib/guest-storage";
+import { formatReportDateTime, timestamp } from "@/lib/date-format";
 import styles from "./expenses.module.css";
 
 type Expense = {
@@ -34,12 +35,6 @@ const now = () => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
-function formatDateTime(value?: string | null) {
-  if (!value) return "Not available";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Not available" : date.toLocaleString();
-}
-
 export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -63,7 +58,8 @@ export default function ExpensesPage() {
 
       const expensesResponse = await fetch(selectedTrip ? `/api/expenses?trip_id=${encodeURIComponent(selectedTrip)}` : "/api/expenses");
       const expensesPayload = await expensesResponse.json().catch(() => ({}));
-      setExpenses(expensesResponse.ok ? expensesPayload.data || [] : guestExpenses.all().filter((expense) => !selectedTrip || expense.trip_id === selectedTrip) as Expense[]);
+      const loadedExpenses = expensesResponse.ok ? expensesPayload.data || [] : guestExpenses.all().filter((expense) => !selectedTrip || expense.trip_id === selectedTrip) as Expense[];
+      setExpenses([...loadedExpenses].sort((a, b) => timestamp(b.expense_at || b.recorded_at || b.expense_date) - timestamp(a.expense_at || a.recorded_at || a.expense_date)));
 
       if (!editing && !form.trip_id) {
         const selected = availableTrips.find((trip) => trip.id === selectedTrip);
@@ -75,7 +71,7 @@ export default function ExpensesPage() {
       const selectedTrip = availableTrips.some((trip) => trip.id === savedTrip) ? savedTrip : availableTrips[0]?.id || "";
       setTrips(availableTrips);
       setTripId(selectedTrip);
-      setExpenses(guestExpenses.all().filter((expense) => !selectedTrip || expense.trip_id === selectedTrip) as Expense[]);
+      setExpenses((guestExpenses.all().filter((expense) => !selectedTrip || expense.trip_id === selectedTrip) as Expense[]).sort((a, b) => timestamp(b.expense_at || b.recorded_at || b.expense_date) - timestamp(a.expense_at || a.recorded_at || a.expense_date)));
     }
   };
 
@@ -196,9 +192,9 @@ export default function ExpensesPage() {
           <strong className={styles.expenseName}><ReceiptText size={16} /><span>{expense.title}<small>{expense.category}</small></span></strong>
           <span className={styles.tripCell}><small>Trip</small>{trips.find((trip) => trip.id === expense.trip_id)?.name || "Unknown trip"}</span>
             <span className={`expense-time-cell ${styles.timeCell}`}>
-            <span className="expense-time-line expense-date-time"><CalendarClock size={14} /><span><small>Expense date &amp; time</small><time>{formatDateTime(expense.expense_at || expense.expense_date)}</time></span></span>
-            <span className="expense-time-line recorded-time"><Clock size={14} /><span><small>Recorded</small><time>{formatDateTime(expense.recorded_at || expense.expense_date)}</time></span></span>
-            {expense.status === "cleared" && <span className="expense-time-line cleared-time"><CheckCircle2 size={14} /><span><small>Cleared</small><time>{formatDateTime(expense.cleared_at)}</time><em>by {clearedBy(expense)}</em></span></span>}
+            <span className="expense-time-line expense-date-time"><CalendarClock size={14} /><span><small>Expense date &amp; time</small><time>{formatReportDateTime(expense.expense_at || expense.expense_date)}</time></span></span>
+            <span className="expense-time-line recorded-time"><Clock size={14} /><span><small>Recorded</small><time>{formatReportDateTime(expense.recorded_at || expense.expense_date)}</time></span></span>
+            {expense.status === "cleared" && <span className="expense-time-line cleared-time"><CheckCircle2 size={14} /><span><small>Cleared</small><time>{formatReportDateTime(expense.cleared_at)}</time><em>by {clearedBy(expense)}</em></span></span>}
           </span>
           <b className={styles.amountCell}><small>Amount</small>{expense.currency} {Number(expense.amount).toLocaleString()}</b>
           <span className={styles.statusCell}><small className={styles.mobileLabel}>Status</small><span className={`status ${expense.status}`}>{expense.status}</span>{expense.status !== "cleared" && <><button className="row-action" onClick={() => edit(expense)} aria-label={`Edit ${expense.title}`}><Pencil size={13} /></button><button className="row-action" onClick={() => void remove(expense)} aria-label={`Delete ${expense.title}`}><Trash2 size={13} /></button></>}</span>
