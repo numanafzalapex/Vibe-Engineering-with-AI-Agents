@@ -1,0 +1,2 @@
+"use client"; import Link from "next/link"; import {useAuthSession} from "@/components/auth-session";
+export function GuestNotice(){const{user,loading}=useAuthSession();return !loading&&!user?<div className="guest-notice compact" style={{width:"100%",maxWidth:"none",margin:0,borderRadius:0,borderTop:0,borderLeft:0,borderRight:0,justifyContent:"center",padding:"8px 16px"}}><span>Guest mode: data is saved only on this device.</span><Link href="/login">Sign in to save history across devices</Link></div>:null}
